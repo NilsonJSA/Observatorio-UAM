@@ -1,6 +1,8 @@
 from django.urls import path
 from . import api_views
 
+from .assistant_api import conversar_asistente
+
 
 urlpatterns = [
     path("health/", api_views.health_check, name="api-health"),
@@ -33,5 +35,11 @@ urlpatterns = [
         "logout/",
         api_views.api_logout,
         name="api-logout"
+    ),
+
+        path(
+        "asistente/",
+        conversar_asistente,
+        name="api-asistente",
     ),
 ]

@@ -171,3 +171,41 @@ WINDY_REAL_VERIFIED = False
 # Activar únicamente cuando el Observatorio confirme
 # los umbrales meteorológicos que autorizan el bloqueo.
 WEATHER_CRITERIA_APPROVED = False
+
+# ==========================================
+# ASISTENTE INTELIGENTE - ASTROUAM
+# ==========================================
+
+AI_ENABLED = env.bool("AI_ENABLED", default=False)
+
+AI_PROVIDER = env(
+    "AI_PROVIDER", default="groq"
+).strip().lower()
+
+AI_ASSISTANT_NAME = env(
+    "AI_ASSISTANT_NAME", default="NOVA"
+).strip() or "NOVA"
+
+AI_MODEL = env(
+    "AI_MODEL", default="openai/gpt-oss-20b"
+).strip()
+
+GROQ_API_KEY = env(
+    "GROQ_API_KEY", default=""
+).strip()
+
+AI_MAX_INPUT_CHARS = env.int(
+    "AI_MAX_INPUT_CHARS", default=1500
+)
+
+AI_MAX_OUTPUT_TOKENS = env.int(
+    "AI_MAX_OUTPUT_TOKENS", default=1024
+)
+
+AI_TIMEOUT_SECONDS = env.int(
+    "AI_TIMEOUT_SECONDS", default=30
+)
+
+# Limites iniciales del piloto, por usuario autenticado.
+AI_RATE_MINUTE = env("AI_RATE_MINUTE", default="5/min")
+AI_RATE_DAY = env("AI_RATE_DAY", default="30/day")

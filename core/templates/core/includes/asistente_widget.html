@@ -1,0 +1,193 @@
+{% load static %}
+
+<link
+    rel="stylesheet"
+    href="{% static 'core/css/asistente.css' %}"
+>
+
+<div
+    id="astro-chat"
+    data-endpoint="{% url 'api-asistente' %}"
+    hidden
+>
+    <!-- Burbuja flotante -->
+    <button
+        type="button"
+        id="astro-chat-abrir"
+        aria-label="Abrir asistente virtual"
+        aria-controls="astro-chat-panel"
+        aria-expanded="false"
+        title="Abrir NOVA o arrastrar para mover"
+    >
+        🤖
+    </button>
+
+    <!-- Ventana del chat -->
+    <section
+        id="astro-chat-panel"
+        aria-labelledby="astro-chat-titulo"
+        hidden
+    >
+        <header class="astro-chat-cabecera">
+
+            <button
+                type="button"
+                id="astro-chat-mover"
+                title="Arrastrar ventana"
+            >
+                Mover
+            </button>
+
+            <strong id="astro-chat-titulo">
+                NOVA | AstroUAM
+            </strong>
+
+            <button
+                type="button"
+                id="astro-chat-restablecer"
+                title="Restablecer posición"
+                aria-label="Restablecer posición"
+            >
+                ↺
+            </button>
+
+            <!-- Ampliar o restaurar el tamaño de NOVA -->
+            <button
+                type="button"
+                id="astro-chat-ampliar"
+                title="Ampliar ventana"
+                aria-label="Ampliar ventana"
+                aria-pressed="false"
+            >
+                ⤢
+            </button>
+
+            <button
+                type="button"
+                id="astro-chat-cerrar"
+                title="Minimizar"
+                aria-label="Minimizar chat"
+            >
+                −
+            </button>
+
+        </header>
+
+        <p class="astro-chat-aviso">
+            Soy un asistente en pruebas.
+            Puedo ayudarte con dudas astronómicas y
+            orientarte sobre AstroUAM.
+            No compartas datos sensibles.
+            Los mensajes se procesan mediante un
+            proveedor externo de IA.
+        </p>
+
+        <!-- Preguntas sugeridas -->
+        <div class="astro-chat-opciones">
+
+            <button
+                type="button"
+                data-pregunta="¿Cómo puedo solicitar una observación?"
+            >
+                Cómo agendar
+            </button>
+
+            <button
+                type="button"
+                data-pregunta="Quiero ir con cuatro amigos. ¿Cuántas personas debo indicar?"
+            >
+                Visita grupal
+            </button>
+
+            <button
+                type="button"
+                data-pregunta="¿Qué puedes hacer como asistente de AstroUAM?"
+            >
+                Sobre NOVA
+            </button>
+
+        </div>
+
+        <!-- Acceso al agendamiento -->
+        <div class="astro-chat-opciones">
+
+            {% if user.is_authenticated %}
+
+                <a href="{% url 'agendar' %}">
+                    Ir a agendar
+                </a>
+
+            {% else %}
+
+                <a href="{% url 'login' %}">
+                    Iniciar sesión para agendar
+                </a>
+
+                <a href="{% url 'register' %}">
+                    Crear cuenta
+                </a>
+
+            {% endif %}
+
+        </div>
+
+        <!-- Conversación -->
+        <div
+            id="astro-chat-mensajes"
+            role="log"
+            aria-live="polite"
+            aria-label="Mensajes del asistente"
+        >
+            <p class="astro-chat-mensaje">¡Hola! Soy NOVA, tu asistente astronómico de AstroUAM. <br>¿En qué puedo ayudarte?
+            </p>
+        </div>
+
+        <!-- Formulario del chat -->
+        <form
+            id="astro-chat-form"
+            method="post"
+            action="{% url 'api-asistente' %}"
+        >
+            {% csrf_token %}
+
+            <label for="astro-chat-texto">
+                Escribe tu pregunta:
+            </label>
+
+            <textarea
+                id="astro-chat-texto"
+                name="mensaje"
+                rows="2"
+                maxlength="1500"
+                placeholder="Pregúntame sobre astronomía..."
+                required
+            ></textarea>
+
+            <div class="astro-chat-pie">
+
+                <small
+                    id="astro-chat-aviso-envio"
+                    role="status"
+                    aria-live="polite"
+                >
+                    Cada pregunta se procesa por separado.
+                </small>
+
+                <button
+                    type="submit"
+                    id="astro-chat-enviar"
+                >
+                    Enviar
+                </button>
+
+            </div>
+
+        </form>
+
+    </section>
+</div>
+
+<script
+    src="{% static 'core/js/asistente.js' %}"
+    defer
+></script>

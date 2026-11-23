@@ -2,6 +2,9 @@ from django.db import models
 from django.contrib.auth.models import User
 from django.core.validators import MinValueValidator
 
+from django.core.exceptions import ValidationError
+from django.db.models import Sum
+
 class ReservaObservacion(models.Model):
     # 1. Opciones del formulario (¿Qué quieren ver?)
     OBJETIVOS_CHOICES = [
@@ -21,8 +24,18 @@ class ReservaObservacion(models.Model):
         ('aprobada', '✅ Aprobada Definitivamente'),
         ('reprogramar', '⚠️ Cupo Lleno - Requiere Reprogramar'),
         ('rechazada', '❌ Rechazada / Cancelada'),
+        ("cancelada_usuario", "Cancelada por el usuario"),
         ('finalizada', '🏁 Observación Finalizada'),
     ]
+
+    AFORO_MAXIMO_DIARIO = 15  # Aforo máximo diario del Observatorio
+
+    ESTADOS_CON_CUPO = (
+        "1_admin",
+        "2_cartera",
+        "3_director",
+        "aprobada",
+    )
 
     # 3. Datos del Estudiante / Investigador
     usuario = models.ForeignKey(User, on_delete=models.CASCADE, related_name='reservas')
@@ -59,6 +72,63 @@ class ReservaObservacion(models.Model):
         verbose_name = 'Reserva de Observación'
         verbose_name_plural = 'Reservas de Observaciones'
         ordering = ['-fecha_solicitud'] # Muestra las más nuevas primero
+
+    @classmethod
+    def obtener_aforo(cls, fecha, excluir_id=None):
+        reservas = cls.objects.filter(
+            fecha=fecha,
+            estado__in=cls.ESTADOS_CON_CUPO,
+        )
+
+        if excluir_id is not None:
+            reservas = reservas.exclude(pk=excluir_id)
+
+        ocupados = (
+            reservas.aggregate(total=Sum("cantidad_asistentes"))["total"]
+            or 0
+        )
+
+        return {
+            "maximo": cls.AFORO_MAXIMO_DIARIO,
+            "ocupados": ocupados,
+            "disponibles": max(
+                0,
+                cls.AFORO_MAXIMO_DIARIO - ocupados,
+            ),
+        }
+
+    @classmethod
+    def error_aforo(cls, fecha, cantidad, excluir_id=None):
+        aforo = cls.obtener_aforo(fecha, excluir_id)
+
+        if cantidad > aforo["disponibles"]:
+            return (
+                "Cupo insuficiente: quedan "
+                f"{aforo['disponibles']} plazas para esa fecha."
+            )
+
+        return None
+
+    def clean(self):
+        super().clean()
+
+        if (
+            self.estado not in self.ESTADOS_CON_CUPO
+            or not self.fecha
+            or self.cantidad_asistentes is None
+        ):
+            return
+
+        error = self.error_aforo(
+            self.fecha,
+            self.cantidad_asistentes,
+            excluir_id=self.pk,
+        )
+
+        if error:
+            raise ValidationError({
+                "cantidad_asistentes": error
+            })
 
     def __str__(self):
         return f"Reserva {self.id} | {self.usuario.username} | {self.fecha} - {self.get_estado_display()}"

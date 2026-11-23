@@ -13,6 +13,8 @@ from django.conf import settings
 from .weather_client import consultar_condiciones_windy
 from .weather_policy import debe_bloquear_por_clima
 
+from django.db import transaction
+
 def validar_fecha_y_horario(datos):
     fecha = datos["fecha"]
     inicio = datos["hora_inicio"]
@@ -102,6 +104,16 @@ class ReservaCreacionSerializer(serializers.ModelSerializer):
         # 1. Conservar las validaciones existentes.
         attrs = validar_fecha_y_horario(attrs)
 
+        error = ReservaObservacion.error_aforo(
+            attrs["fecha"],
+            attrs.get("cantidad_asistentes", 1),
+        )
+
+        if error:
+            raise serializers.ValidationError({
+                "cantidad_asistentes": error
+            })
+
         # 2. En pruebas o modo de aviso no se bloquean reservas.
         if settings.WEATHER_MODE != "REAL_BLOQUEO":
             return attrs
@@ -148,6 +160,20 @@ class ReservaCreacionSerializer(serializers.ModelSerializer):
         # no declarar favorable el clima.
         # La solicitud continúa a revisión administrativa.
         return attrs
+
+    @transaction.atomic
+    def create(self, validated_data):
+        error = ReservaObservacion.error_aforo(
+            validated_data["fecha"],
+            validated_data.get("cantidad_asistentes", 1),
+        )
+
+        if error:
+            raise serializers.ValidationError({
+                "cantidad_asistentes": error
+            })
+
+        return super().create(validated_data)
 
 class ConsultaDisponibilidadSerializer(serializers.Serializer):
     fecha = serializers. DateField()

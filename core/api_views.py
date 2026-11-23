@@ -117,6 +117,10 @@ def consultar_disponibilidad(request):
     serializer.is_valid(raise_exception=True)
     datos = serializer.validated_data
 
+    aforo = ReservaObservacion.obtener_aforo(
+        datos["fecha"]
+    )
+
     # Estados considerados para el conteo preliminar.
     # No representan reglas institucionales confirmadas.
     estados_relevantes = [
@@ -136,6 +140,10 @@ def consultar_disponibilidad(request):
     ).count()
 
     return Response({
+        "aforo_maximo": aforo["maximo"],
+        "asistentes_comprometidos": aforo["ocupados"],
+        "cupos_disponibles": aforo["disponibles"],
+
         "fecha": datos["fecha"].isoformat(),
         "hora_inicio": datos["hora_inicio"].strftime("%H:%M"),
         "hora_fin": datos["hora_fin"].strftime("%H:%M"),

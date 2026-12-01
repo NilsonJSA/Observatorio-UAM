@@ -12,6 +12,8 @@ https://docs.djangoproject.com/en/6.0/ref/settings/
 
 from pathlib import Path
 import environ
+import os
+from django.core.exceptions import ImproperlyConfigured
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -48,6 +50,8 @@ INSTALLED_APPS = [
     'django.contrib.staticfiles',
     'core',
     'reservas',
+    'rest_framework',
+    'rest_framework.authtoken',
 ]
 
 MIDDLEWARE = [
@@ -116,7 +120,7 @@ AUTH_PASSWORD_VALIDATORS = [
 
 LANGUAGE_CODE = 'en-us'
 
-TIME_ZONE = 'UTC'
+TIME_ZONE = 'America/Managua' #UTC
 
 USE_I18N = True
 
@@ -131,3 +135,39 @@ STATIC_URL = 'static/'
 
 #Llave de API Windy
 WINDY_API_KEY = env('WINDY_API_KEY', default='')
+
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.TokenAuthentication',
+        'rest_framework.authentication.SessionAuthentication',
+    ],
+}
+
+# ==========================================
+# CONFIGURACION METEOROLOGICA - ASTROUAM
+# ==========================================
+
+WEATHER_MODES = (
+    "PRUEBAS",
+    "REAL_AVISO",
+    "REAL_BLOQUEO",
+)
+
+WEATHER_MODE = os.environ.get(
+    "WEATHER_MODE",
+    "PRUEBAS"
+).strip().upper()
+
+if WEATHER_MODE not in WEATHER_MODES:
+    raise ImproperlyConfigured(
+        f"WEATHER_MODE no valido: {WEATHER_MODE}. "
+        f"Opciones permitidas: {', '.join(WEATHER_MODES)}"
+    )
+
+# Activar únicamente cuando se verifique que la licencia
+# de Windy Point Forecast permite uso operativo en AstroUAM.
+WINDY_REAL_VERIFIED = False
+
+# Activar únicamente cuando el Observatorio confirme
+# los umbrales meteorológicos que autorizan el bloqueo.
+WEATHER_CRITERIA_APPROVED = False

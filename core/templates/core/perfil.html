@@ -46,7 +46,7 @@
     <h3 class="theme-label mb-4">Mis Reservas Astronómicas</h3>
 
     <div class="table-responsive">
-        <table class="table table-hover align-middle text-white">
+        <table class="table table-hover align-middle tabla-reservas">
             <thead>
                 <tr>
                     <th>Fecha</th>
@@ -79,14 +79,22 @@
                     </td>
 
                     <td>
-                        <span
-                            class="badge badge-estado {% if r.estado == 'aprobada' %}badge-aprobado
-                            {% elif r.estado == 'reprogramar' %}badge-reprogramar
-                            bg-warning text-dark {% elif r.estado == 'rechazada' %}badge-rechazada
-                            {% else %} badge-pendiente
-                            {% endif %}"
-                        >
-                        {{ r.get_estado_display }}
+                        <span class="badge badge-estado
+                            {% if r.estado == 'aprobada' %}
+                                badge-aprobada
+                            {% elif r.estado == 'reprogramar' %}
+                                badge-reprogramar
+                            {% elif r.estado == 'reprogramada' %}
+                                badge-reprogramada
+                            {% elif r.estado == 'rechazada' %}
+                                badge-rechazada
+                            {% elif r.estado == 'cancelada_usuario' or r.estado == 'finalizada' %}
+                                badge-cerrada
+                            {% else %}
+                                badge-pendiente
+                            {% endif %}
+                        ">
+                            {{ r.get_estado_display }}
                         </span>
                     </td>
 
@@ -102,18 +110,18 @@
                     </td>
                 </tr>
 
-        {% empty %}
+                {% empty %}
 
-        <tr>
-            <td colspan="6" class="text-center py-4">
-                Aún no tienes reservas solicitadas.
-            </td>
-        </tr>
+                <tr>
+                    <td colspan="6" class="text-center py-4">
+                        Aún no tienes reservas solicitadas.
+                    </td>
+                </tr>
 
-        {% endfor %}
-    </tbody>
-</table>
-</div>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
 </div>
 
 <!-- VENTANAS DE DETALLES -->
@@ -126,109 +134,222 @@ tabindex="-1"
 aria-labelledby="tituloReserva{{ r.id }}"
 aria-hidden="true"
 >
-<div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-    <div class="modal-content space-card">
-        <!-- ENCABEZADO -->
-        <div class="modal-header border-secondary">
-            <h5
-            class="modal-title theme-label fw-bold"
-            id="tituloReserva{{ r.id }}"
-            >
-            🔭 Reserva Astronómica #{{ r.id }}
-        </h5>
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content space-card">
+            <!-- ENCABEZADO -->
+            <div class="modal-header border-secondary">
+                <h5
+                class="modal-title theme-label fw-bold"
+                id="tituloReserva{{ r.id }}"
+                >
+                🔭 Reserva Astronómica #{{ r.id }}
+                </h5>
 
-        <button
-        type="button"
-        class="btn btn-outline-info btn-sm"
-        data-bs-dismiss="modal"
-        aria-label="Cerrar"
-        >
-        Cerrar
-    </button>
-</div>
+                <button
+                type="button"
+                class="btn btn-outline-info btn-sm"
+                data-bs-dismiss="modal"
+                aria-label="Cerrar"
+                >
+                    Cerrar
+                </button>
+            </div>
 
-<!-- CONTENIDO -->
-<div class="modal-body">
-    <div class="mb-3">
-        <strong>Objetivo astronómico</strong>
-        <p class="mb-0">{{ r.get_objetivo_display }}</p>
-    </div>
+            <!-- CONTENIDO -->
+            <div class="modal-body">
+                <div class="mb-3">
+                    <strong>Objetivo astronómico</strong>
+                    <p class="mb-0">{{ r.get_objetivo_display }}</p>
+                </div>
 
-    <div class="mb-3">
-        <strong>Fecha de observación</strong>
-        <p class="mb-0">{{ r.fecha|date:"d/m/Y" }}</p>
-    </div>
+                <div class="mb-3">
+                    <strong>Fecha de observación</strong>
+                    <p class="mb-0">{{ r.fecha|date:"d/m/Y" }}</p>
+                </div>
 
-    <div class="row mb-3">
-        <div class="col-6">
-            <strong>Hora de inicio</strong>
-            <p class="mb-0">{{ r.hora_inicio|time:"H:i" }}</p>
-        </div>
+                <div class="row mb-3">
+                    <div class="col-6">
+                        <strong>Hora de inicio</strong>
+                        <p class="mb-0">{{ r.hora_inicio|time:"H:i" }}</p>
+                    </div>
 
-        <div class="mb-3">
-            <strong>Cantidad de asistentes</strong>
-            <p class="mb-0">
-                {{ r.cantidad_asistentes }}
-                {% if r.cantidad_asistentes == 1 %}
-                    persona (incluido el solicitante)
-                {% else %}
-                    personas (incluido el solicitante)
+                    <div class="mb-3">
+                        <strong>Cantidad de asistentes</strong>
+                        <p class="mb-0">
+                            {{ r.cantidad_asistentes }}
+                            {% if r.cantidad_asistentes == 1 %}
+                                persona (incluido el solicitante)
+                            {% else %}
+                                personas (incluido el solicitante)
+                            {% endif %}
+                        </p>
+                    </div>
+
+                    <div class="col-6">
+                        <strong>Hora de finalización</strong>
+                        <p class="mb-0">{{ r.hora_fin|time:"H:i" }}</p>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <strong>Estado de la solicitud</strong>
+                    <p class="mt-1">
+                        <span class="badge badge-estado
+                            {% if r.estado == 'aprobada' %}
+                                badge-aprobada
+                            {% elif r.estado == 'reprogramar' %}
+                                badge-reprogramar
+                            {% elif r.estado == 'reprogramada' %}
+                                badge-reprogramada
+                            {% elif r.estado == 'rechazada' %}
+                                badge-rechazada
+                            {% elif r.estado == 'cancelada_usuario' or r.estado == 'finalizada' %}
+                                badge-cerrada
+                            {% else %}
+                                badge-pendiente
+                            {% endif %}
+                        ">
+                            {{ r.get_estado_display }}
+                        </span>
+                    </p>
+                </div>
+
+            <hr />
+
+            <div class="mb-3">
+                <strong>Comentarios del solicitante</strong>
+                <p class="mb-0">{{ r.comentarios|default:"Sin comentarios." }}</p>
+            </div>
+
+            <div class="mb-3">
+                <strong>Mensaje de administración</strong>
+                <p class="mb-0">
+                    {{ r.mensaje_admin|default:"Sin mensajes administrativos." }}
+                </p>
+            </div>
+
+            <hr />
+
+            <div class="mb-2">
+                <small>
+                    Solicitud registrada: {{ r.fecha_solicitud|date:"d/m/Y H:i" }}
+                </small>
+            </div>
+
+            {% if r.estado == "1_admin" or r.estado == "aprobada" %}
+                {% if r.fecha > ahora.date or r.fecha == ahora.date and r.hora_inicio > ahora.time %}
+
+                    <hr class="border-secondary">
+
+                    <details class="mt-3">
+                        <summary class="btn btn-outline-info btn-sm">
+                            Reprogramar solicitud
+                        </summary>
+
+                        <form
+                            method="post"
+                            action="{% url 'reprogramar_reserva' r.id %}"
+                            class="mt-3"
+                            onsubmit="return confirm('¿Confirmas la reprogramación? La nueva fecha quedará pendiente de aprobación.');"
+                        >
+                            {% csrf_token %}
+
+                            <p class="small text-info">
+                                Selecciona una nueva fecha u horario.
+                                La solicitud volverá a revisión administrativa.
+                            </p>
+
+                            <div class="mb-3">
+                                <label
+                                    for="nuevaFecha{{ r.id }}"
+                                    class="form-label"
+                                >
+                                    Nueva fecha
+                                </label>
+                                <input
+                                    type="date"
+                                    id="nuevaFecha{{ r.id }}"
+                                    name="fecha"
+                                    class="form-control theme-input"
+                                    min="{{ ahora|date:'Y-m-d' }}"
+                                    value="{{ r.fecha|date:'Y-m-d' }}"
+                                    required
+                                >
+                            </div>
+
+                            <div class="row g-2 mb-3">
+                                <div class="col-6">
+                                    <label
+                                        for="nuevoInicio{{ r.id }}"
+                                        class="form-label"
+                                    >
+                                        Hora de inicio
+                                    </label>
+                                    <input
+                                        type="time"
+                                        id="nuevoInicio{{ r.id }}"
+                                        name="hora_inicio"
+                                        value="{{ r.hora_inicio|time:'H:i' }}"
+                                        class="form-control bg-dark text-white border-info"
+                                        required
+                                    >
+                                </div>
+
+                                <div class="col-6">
+                                    <label
+                                        for="nuevoFin{{ r.id }}"
+                                        class="form-label"
+                                    >
+                                        Hora de finalización
+                                    </label>
+                                    <input
+                                        type="time"
+                                        id="nuevoFin{{ r.id }}"
+                                        name="hora_fin"
+                                        value="{{ r.hora_fin|time:'H:i' }}"
+                                        class="form-control bg-dark text-white border-info"
+                                        required
+                                    >
+                                </div>
+                            </div>
+
+                            <button type="submit" class="btn btn-neon">
+                                Confirmar reprogramación
+                            </button>
+                        </form>
+                    </details>
+
                 {% endif %}
-            </p>
-        </div>
+            {% endif %}
+            </div>
 
-        <div class="col-6">
-            <strong>Hora de finalización</strong>
-            <p class="mb-0">{{ r.hora_fin|time:"H:i" }}</p>
+            <!-- PIE -->
+            <div class="modal-footer border-secondary">
+                {% if r.estado == "1_admin" or r.estado == "2_cartera" or r.estado == "3_director" or r.estado == "aprobada" %}
+                    {% if r.fecha > ahora.date or r.fecha == ahora.date and r.hora_inicio > ahora.time %}
+                        <form
+                            method="post"
+                            action="{% url 'cancelar_reserva' r.id %}"
+                            onsubmit="return confirm('¿Seguro que deseas cancelar esta solicitud? Esta acción no se puede deshacer.');"
+                        >
+                            {% csrf_token %}
+
+                            <button
+                                type="submit"
+                                class="btn btn-outline-danger"
+                            >
+                                Cancelar solicitud
+                            </button>
+                        </form>
+                    {% endif %}
+                {% endif %}
+
+                <button type="button" class="btn btn-neon" data-bs-dismiss="modal">
+                    Entendido
+                </button>
+            </div>
         </div>
     </div>
-
-    <div class="mb-3">
-        <strong>Estado de la solicitud</strong>
-        <p class="mt-1">
-            <span
-                class="badge badge-estado {% if r.estado == 'aprobada' %}badge-aprobado
-                {% elif r.estado == 'reprogramar' %}badge-reprogramar
-                {% elif r.estado == 'rechazada' %}badge-rechazada
-                {% else %}badge-pendiente
-                {% endif %}"
-            >
-            {{ r.get_estado_display }}
-        </span>
-    </p>
-</div>
-
-<hr />
-
-<div class="mb-3">
-    <strong>Comentarios del solicitante</strong>
-    <p class="mb-0">{{ r.comentarios|default:"Sin comentarios." }}</p>
-</div>
-
-<div class="mb-3">
-    <strong>Mensaje de administración</strong>
-    <p class="mb-0">
-        {{ r.mensaje_admin|default:"Sin mensajes administrativos." }}
-    </p>
-</div>
-
-<hr />
-
-<div class="mb-2">
-    <small>
-        Solicitud registrada: {{ r.fecha_solicitud|date:"d/m/Y H:i" }}
-    </small>
-</div>
-</div>
-
-<!-- PIE -->
-<div class="modal-footer border-secondary">
-    <button type="button" class="btn btn-neon" data-bs-dismiss="modal">
-        Entendido
-    </button>
-</div>
-</div>
-</div>
 </div>
 
 {% endfor %}

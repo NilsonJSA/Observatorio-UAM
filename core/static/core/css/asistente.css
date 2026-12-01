@@ -1,0 +1,442 @@
+/* ==========================================
+    ASISTENTE VIRTUAL NOVA - ASTROUAM
+   ========================================== */
+
+/* Contenedor flotante */
+#astro-chat {
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 1040;
+
+    color: #f1f6fa;
+    font-family: "Segoe UI", sans-serif;
+    font-size: 14px;
+}
+
+/* Respetar elementos ocultos */
+#astro-chat[hidden],
+#astro-chat [hidden] {
+    display: none !important;
+}
+
+#astro-chat * {
+    box-sizing: border-box;
+}
+
+/* Botones del asistente */
+#astro-chat button {
+    background: #172b3b;
+    color: #78e4f4;
+
+    border: 1px solid #429ab3;
+    border-radius: 8px;
+
+    padding: 8px 11px;
+    cursor: pointer;
+
+    transition: background 0.2s ease;
+}
+
+#astro-chat button:hover {
+    background: #28465b;
+}
+
+#astro-chat button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* Accesibilidad con teclado */
+#astro-chat button:focus-visible,
+#astro-chat textarea:focus-visible,
+#astro-chat a:focus-visible {
+    outline: 3px solid #ffe299;
+    outline-offset: 2px;
+}
+
+/* ==========================================
+    BURBUJA CIRCULAR
+   ========================================== */
+
+#astro-chat-abrir {
+    width: 64px;
+    height: 64px;
+
+    border-radius: 50% !important;
+
+    font-size: 27px !important;
+    font-weight: bold;
+
+    background: #102a40 !important;
+    color: #78e4f4 !important;
+
+    border: 2px solid #4da8da !important;
+
+    box-shadow: 0 4px 20px rgba(77, 168, 218, 0.4);
+
+    touch-action: none;
+    user-select: none;
+}
+
+#astro-chat-abrir:hover {
+    background: #20506b !important;
+    box-shadow: 0 5px 24px rgba(77, 168, 218, 0.65);
+}
+
+/* ==========================================
+    VENTANA PRINCIPAL DEL CHAT
+   ========================================== */
+
+#astro-chat-panel {
+    width: min(480px, var(--chat-ancho, calc(100vw - 24px)));
+    height: min(680px, var(--chat-alto, calc(100dvh - 24px)));
+
+    display: flex;
+    flex-direction: column;
+
+    background: #10212f;
+    color: #f1f6fa;
+
+    border: 1px solid #4da8da;
+    border-radius: 15px;
+
+    overflow: hidden;
+    box-shadow: 0 12px 35px rgba(0, 0, 0, 0.65);
+}
+
+/* Cabecera */
+#astro-chat .astro-chat-cabecera {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+
+    padding: 10px;
+
+    background: #172b3b;
+    border-bottom: 1px solid #365267;
+}
+
+#astro-chat-titulo {
+    flex: 1;
+    font-size: 15px;
+    color: #78e4f4;
+}
+
+/* Control que se utilizará para arrastrar */
+#astro-chat-mover {
+    touch-action: none;
+    user-select: none;
+    cursor: grab !important;
+}
+
+#astro-chat-mover:active {
+    cursor: grabbing !important;
+}
+
+/* ==========================================
+    MENSAJE INFORMATIVO
+   ========================================== */
+
+#astro-chat .astro-chat-aviso {
+    padding: 10px 12px;
+    margin: 0;
+
+    font-size: 12px;
+    line-height: 1.5;
+
+    color: #c9d9e5;
+}
+
+/* ==========================================
+    PREGUNTAS SUGERIDAS Y ENLACES
+   ========================================== */
+
+#astro-chat .astro-chat-opciones {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+
+    padding: 6px 12px;
+}
+
+#astro-chat .astro-chat-opciones button {
+    font-size: 12px;
+    border-radius: 20px;
+}
+
+#astro-chat .astro-chat-opciones a {
+    display: inline-block;
+
+    padding: 6px 8px;
+    border-radius: 7px;
+
+    font-size: 12px;
+    color: #78e4f4;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+#astro-chat .astro-chat-opciones a:hover {
+    color: #ffffff;
+}
+
+/* ==========================================
+    ÁREA DE CONVERSACIÓN
+   ========================================== */
+
+#astro-chat-mensajes {
+    flex: 1;
+    min-height: 80px;
+
+    padding: 12px;
+    overflow-y: auto;
+
+    overscroll-behavior: contain;
+}
+
+#astro-chat .astro-chat-mensaje {
+    margin: 0 15px 10px 0;
+    padding: 10px 12px;
+
+    background: #293e50;
+    color: #f1f6fa;
+
+    border-radius: 12px;
+
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* Mensajes enviados por el visitante */
+#astro-chat .astro-chat-usuario {
+    margin: 0 0 10px 15px;
+    background: #20546b;
+}
+
+/* ==========================================
+    FORMULARIO DE ENVÍO
+   ========================================== */
+
+#astro-chat-form {
+    padding: 10px 12px;
+    margin: 0;
+
+    border-top: 1px solid #365267;
+    background: #172b3b;
+}
+
+#astro-chat-form label {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 12px;
+    color: #f1f6fa;
+}
+
+#astro-chat-texto {
+    display: block;
+    width: 100%;
+
+    min-height: 65px;
+    max-height: 120px;
+
+    padding: 9px;
+    resize: vertical;
+
+    background: #10212f;
+    color: #ffffff;
+
+    border: 1px solid #52758c;
+    border-radius: 8px;
+
+    font: inherit;
+}
+
+#astro-chat-texto::placeholder {
+    color: #b6c7d6;
+}
+
+/* Pie del formulario */
+#astro-chat .astro-chat-pie {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+}
+
+#astro-chat-aviso-envio {
+    flex: 1;
+    font-size: 12px;
+    color: #c9d9e5;
+}
+
+/* ==========================================
+    MODO AMPLIADO DE NOVA
+   ========================================== */
+
+#astro-chat-panel.astro-chat-ampliado {
+    width: min(
+        760px,
+        var(--chat-ancho, calc(100vw - 24px))
+    );
+
+    height: min(
+        820px,
+        var(--chat-alto, calc(100dvh - 24px))
+    );
+}
+
+/* ==========================================
+    PANTALLAS PEQUEÑAS
+   ========================================== */
+
+@media (max-width: 480px) {
+    #astro-chat {
+        right: 12px;
+        bottom: 12px;
+    }
+
+    #astro-chat-abrir {
+        width: 58px;
+        height: 58px;
+    }
+
+    #astro-chat-panel {
+        width: min(480px, var(--chat-ancho, calc(100vw - 24px)));
+        height: min(680px, var(--chat-alto, calc(100dvh - 24px)));
+    }
+}
+
+/* ==========================================
+    FORMATO DE RESPUESTAS DE NOVA
+   ========================================== */
+
+#astro-chat .astro-chat-formateado {
+    white-space: normal;
+    line-height: 1.55;
+}
+
+#astro-chat .astro-chat-formateado > strong {
+    display: block;
+    color: #78e4f4;
+    margin-bottom: 8px;
+}
+
+#astro-chat .astro-chat-formateado p {
+    margin: 0 0 10px;
+}
+
+#astro-chat .astro-chat-formateado ul,
+#astro-chat .astro-chat-formateado ol {
+    margin: 5px 0 12px;
+    padding-left: 24px;
+}
+
+#astro-chat .astro-chat-formateado li {
+    margin-bottom: 6px;
+}
+
+#astro-chat .astro-chat-formateado > :last-child {
+    margin-bottom: 0;
+}
+
+/* NOVA - Modo dia */
+
+html[data-bs-theme="light"] #astro-chat-panel {
+    background: #f8fafc;
+    color: #17212b;
+}
+
+html[data-bs-theme="light"] #astro-chat .astro-chat-cabecera,
+html[data-bs-theme="light"] #astro-chat-form {
+    background: #e2e8f0;
+}
+
+html[data-bs-theme="light"] #astro-chat .astro-chat-mensaje {
+    background: #e2e8f0;
+    color: #17212b;
+}
+
+html[data-bs-theme="light"] #astro-chat .astro-chat-usuario {
+    background: #dbeafe;
+    color: #17212b;
+}
+
+html[data-bs-theme="light"] #astro-chat-texto {
+    background: #ffffff;
+    color: #17212b;
+}
+
+html[data-bs-theme="light"] #astro-chat-texto::placeholder {
+    color: #64748b;
+}
+
+html[data-bs-theme="light"] #astro-chat-titulo,
+html[data-bs-theme="light"] #astro-chat-form label,
+html[data-bs-theme="light"] #astro-chat-aviso-envio,
+html[data-bs-theme="light"] #astro-chat .astro-chat-aviso,
+html[data-bs-theme="light"] #astro-chat .astro-chat-opciones a,
+html[data-bs-theme="light"] #astro-chat .astro-chat-formateado > strong {
+    color: #075985;
+}
+
+html[data-bs-theme="light"] #astro-chat button {
+    background: #ffffff;
+    color: #075985;
+}
+
+html[data-bs-theme="light"] #astro-chat button:hover {
+    background: #dbeafe;
+}
+
+/* NOVA - Confirmacion de solicitudes */
+
+#astro-chat .astro-chat-borrador {
+    border: 1px solid #429ab3;
+    white-space: normal;
+}
+
+#astro-chat .astro-chat-borrador-fila {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 0;
+    border-bottom: 1px solid rgba(77, 168, 218, 0.25);
+}
+
+#astro-chat .astro-chat-borrador-fila strong {
+    text-align: right;
+}
+
+#astro-chat .astro-chat-borrador-aviso {
+    font-size: 12px;
+    line-height: 1.5;
+    margin: 12px 0;
+}
+
+#astro-chat .astro-chat-borrador-acciones {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+#astro-chat .astro-chat-confirmar {
+    font-weight: 600;
+    background: #20546b;
+    color: #ffffff;
+}
+
+#astro-chat .astro-chat-confirmar:hover {
+    background: #286c85;
+}
+
+html[data-bs-theme="light"] #astro-chat .astro-chat-confirmar {
+    background: #075985;
+    color: #ffffff;
+}
+
+html[data-bs-theme="light"] #astro-chat .astro-chat-confirmar:hover {
+    background: #0c4a6e;
+}

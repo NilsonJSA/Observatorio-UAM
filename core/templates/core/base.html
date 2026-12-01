@@ -10,7 +10,94 @@
     rel="stylesheet"
     />
 
+
+<script>
+    (() => {
+        const clave = "astrouam-tema";
+        const sistema = window.matchMedia("(prefers-color-scheme: dark)");
+
+        let preferencia = "auto";
+
+        try {
+            preferencia = localStorage.getItem(clave) || "auto";
+        } catch (error) {}
+
+        if (!["light", "dark", "auto"].includes(preferencia)) {
+            preferencia = "auto";
+        }
+
+        function aplicarTema() {
+            const tema = preferencia === "auto"
+                ? (sistema.matches ? "dark" : "light")
+                : preferencia;
+
+            document.documentElement.setAttribute(
+                "data-bs-theme",
+                tema
+            );
+        }
+
+        aplicarTema();
+
+        sistema.addEventListener("change", () => {
+            if (preferencia === "auto") {
+                aplicarTema();
+            }
+        });
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const selector = document.getElementById("selectorTema");
+
+            selector.value = preferencia;
+
+            selector.addEventListener("change", () => {
+                preferencia = selector.value;
+
+                try {
+                    localStorage.setItem(clave, preferencia);
+                } catch (error) {}
+
+                aplicarTema();
+            });
+        });
+    })();
+</script>
+
 <style>
+/* =========================================
+    TABLA DE RESERVAS - TEMA ADAPTATIVO
+   ========================================= */
+
+.tabla-reservas {
+    --bs-table-bg: #f8fafc;
+    --bs-table-color: #17212b;
+    --bs-table-border-color: #d6e0e8;
+    --bs-table-hover-bg: #e5edf4;
+    --bs-table-hover-color: #17212b;
+}
+
+.tabla-reservas thead {
+    --bs-table-bg: #e2e8f0;
+}
+
+html[data-bs-theme="dark"] {
+
+    .tabla-reservas {
+        --bs-table-bg: #192634;
+        --bs-table-color: #e2e8f0;
+        --bs-table-border-color: #304456;
+        --bs-table-hover-bg: #24394b;
+        --bs-table-hover-color: #ffffff;
+
+        color-scheme: dark;
+    }
+
+    .tabla-reservas thead {
+        --bs-table-bg: #101923;
+        --bs-table-color: #ffffff;
+    }
+}
+
     /* =========================================
     1. ESTILOS GLOBALES (Fondo y Navegación)
     ========================================= */
@@ -87,7 +174,7 @@
     3. MODO OSCURO (Auto-ajustable por el navegador)
     Aquí recupera tu diseño oscuro y de neón
     ========================================= */
-    @media (prefers-color-scheme: dark) {
+    html[data-bs-theme="dark"] {
         .space-card {
             background-color: rgba(27, 39, 53, 0.8) !important; 
             border: 1px solid #4da8da !important; 
@@ -148,7 +235,7 @@
         --color-texto-universo: #ffffff; /* Blanco puro para el día */
     }
 
-    @media (prefers-color-scheme: dark) {
+    html[data-bs-theme="dark"] {
         :root {
             --color-texto-universo: #c5c4c4; /* Gris suave para la noche, no cansa la vista */
         }
@@ -183,33 +270,158 @@
         text-align: center;
     }
 
+/* Colores de estados - modo claro */
+
+.badge.badge-pendiente {
+    color: #075985 !important;
+    background-color: #e0f2fe !important;
+}
+
+.badge.badge-aprobada {
+    color: #166534 !important;
+    background-color: #dcfce7 !important;
+}
+
+.badge.badge-reprogramar {
+    color: #92400e !important;
+    background-color: #fef3c7 !important;
+}
+
+.badge.badge-reprogramada {
+    color: #6d28d9 !important;
+    background-color: #ede9fe !important;
+}
+
+.badge.badge-rechazada {
+    color: #9f1239 !important;
+    background-color: #ffe4e6 !important;
+}
+
+.badge.badge-cerrada {
+    color: #475569 !important;
+    background-color: #e2e8f0 !important;
+}
+
+/* Colores de estados - modo oscuro */
+
+html[data-bs-theme="dark"] {
+
     .badge.badge-pendiente {
-        color: #3ddcff !important;
-        background-color: rgba(61, 220, 255, 0.08) !important;
+        color: #7dd3fc !important;
+        background-color: #18374a !important;
     }
 
     .badge.badge-aprobada {
-        color: #57e389 !important;
-        background-color: rgba(87, 227, 137, 0.08) !important;
+        color: #86efac !important;
+        background-color: #193c30 !important;
     }
 
     .badge.badge-reprogramar {
-        color: #ffc857 !important;
-        background-color: rgba(255, 200, 87, 0.10) !important;
+        color: #fde68a !important;
+        background-color: #45391d !important;
+    }
+
+    .badge.badge-reprogramada {
+        color: #c4b5fd !important;
+        background-color: #302747 !important;
     }
 
     .badge.badge-rechazada {
-        color: #ff6b81 !important;
-        background-color: rgba(255, 107, 129, 0.10) !important;
+        color: #fda4af !important;
+        background-color: #43252e !important;
     }
 
+    .badge.badge-cerrada {
+        color: #cbd5e1 !important;
+        background-color: #303a48 !important;
+    }
+}
+
+/* =========================================
+    MODO DIA - ASTROUAM
+   ========================================= */
+
+html[data-bs-theme="light"] {
+    --color-texto-universo: #334155;
+}
+
+html[data-bs-theme="light"] body {
+    background: radial-gradient(
+        circle at bottom,
+        #dbeaf4 0%,
+        #f8fafc 100%
+    );
+    color: #17212b;
+}
+
+html[data-bs-theme="light"] .navbar {
+    background-color: #ffffff !important;
+    border-bottom: 1px solid #cbd5e1;
+}
+
+html[data-bs-theme="light"] .navbar-brand,
+html[data-bs-theme="light"] .nav-link {
+    color: #075985 !important;
+}
+
+html[data-bs-theme="light"] .nav-link:hover {
+    color: #0c4a6e !important;
+    text-shadow: none;
+}
+
+html[data-bs-theme="light"] h1.text-white {
+    color: #17212b !important;
+}
+
+html[data-bs-theme="light"] h2.text-info,
+html[data-bs-theme="light"] h3.text-info,
+html[data-bs-theme="light"] .space-card .text-info {
+    color: #075985 !important;
+}
+
+html[data-bs-theme="light"] .btn-neon {
+    color: #075985;
+    border-color: #0369a1;
+}
+
+html[data-bs-theme="light"] .btn-neon:hover {
+    background-color: #075985;
+    color: #ffffff;
+}
+
+html[data-bs-theme="light"] .space-card {
+    border: 1px solid #cbd5e1;
+}
+
+/* Carrusel astronómico - contraste en todos los temas */
+
+.space-carousel .carousel-caption {
+    color: #f8fafc !important;
+}
+
+.space-carousel .carousel-caption p {
+    color: #f8fafc !important;
+}
+
+.space-carousel .carousel-caption h5 {
+    color: #67e8f9 !important;
+}
+
+.space-carousel .carousel-indicators [data-bs-target] {
+    background-color: #ffffff !important;
+}
+
+.space-carousel .carousel-control-prev-icon,
+.space-carousel .carousel-control-next-icon {
+    filter: none !important;
+}
+
 </style>
-
-
 </head>
+
 <body>
     <!-- Navegación -->
-    <nav class="navbar navbar-expand-lg navbar-dark">
+    <nav class="navbar navbar-expand-lg">
     <div class="container">
         <a class="navbar-brand fw-bold" href="{% url 'home' %}"
         >🔭 Obs. Copérnico</a
@@ -227,6 +439,20 @@
             <li class="nav-item">
                 <a class="nav-link" href="{% url 'agendar' %}">Agendar Día</a>
             </li>
+
+
+            <li class="nav-item d-flex align-items-center ms-lg-3 my-2 my-lg-0">
+                <select
+                    id="selectorTema"
+                    class="form-select form-select-sm w-auto"
+                    aria-label="Modo de apariencia"
+                >
+                    <option value="light">☀️ Día</option>
+                    <option value="dark">🌙 Noche</option>
+                    <option value="auto">💻 Automático</option>
+                </select>
+            </li>
+
 
             <!-- LÓGICA DE SESIÓN -->
             {% if user.is_authenticated %}
@@ -309,5 +535,8 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Asistente virtual AstroUAM -->
+    {% include 'core/includes/asistente_widget.html' %}
 </body>
 </html>

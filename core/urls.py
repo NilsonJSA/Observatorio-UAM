@@ -15,4 +15,16 @@ urlpatterns = [
 
     #Esta es la ruta que solo usará el sistema
     path('api/consultar-clima/', views.consultar_clima_api, name='clima_api'),
+
+    path(
+    "reservas/<int:reserva_id>/cancelar/",
+    views.cancelar_reserva_view,
+    name="cancelar_reserva",
+    ),
+
+    path(
+        "reservas/<int:reserva_id>/reprogramar/",
+        views.reprogramar_reserva_view,
+        name="reprogramar_reserva",
+    ),
 ]

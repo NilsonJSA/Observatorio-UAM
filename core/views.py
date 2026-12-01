@@ -1,4 +1,4 @@
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth.models import User
 from django.contrib.auth import authenticate, login, logout
 from django.contrib import messages
@@ -23,6 +23,16 @@ from django.utils import timezone as django_timezone
 from math import isfinite
 
 from .weather_client import consultar_condiciones_windy
+
+from django.db import transaction
+from django.views.decorators.http import require_POST
+
+from rest_framework.exceptions import ValidationError as DRFValidationError
+
+from .reserva_services import (
+    cancelar_reserva,
+    reprogramar_reserva,
+)
 
 # Tu vista home queda igual
 def home(request):
@@ -143,15 +153,72 @@ def perfil_view(request):
     mis_reservas = ReservaObservacion.objects.filter(usuario=request.user).order_by('-fecha_solicitud')
 
     context = {
-        'reservas': mis_reservas
+        'reservas': mis_reservas,
+        "ahora": django_timezone.localtime(),
     }
     return render(request, 'core/perfil.html', context)
 
+@login_required(login_url="login")
+@require_POST
+def cancelar_reserva_view(request, reserva_id):
+
+    try:
+        cancelar_reserva(
+            request.user,
+            reserva_id,
+        )
+
+    except ValueError as error:
+        messages.error(request, str(error))
+
+    else:
+        messages.success(
+            request,
+            "Solicitud cancelada. Las plazas han sido liberadas."
+        )
+
+    return redirect("perfil")
+
+@login_required(login_url="login")
+@require_POST
+def reprogramar_reserva_view(request, reserva_id):
+    try:
+        nueva = reprogramar_reserva(
+            request.user,
+            reserva_id,
+            request.POST,
+        )
+
+    except ValueError as error:
+        messages.error(request, str(error))
+
+    except DRFValidationError as error:
+        if isinstance(error.detail, dict):
+            for campo, errores in error.detail.items():
+                if not isinstance(errores, (list, tuple)):
+                    errores = [errores]
+
+                for mensaje in errores:
+                    messages.error(
+                        request,
+                        f"{campo}: {mensaje}",
+                    )
+        else:
+            messages.error(request, str(error.detail))
+
+    else:
+        messages.success(
+            request,
+            f"Solicitud reprogramada correctamente. "
+            f"La nueva reserva #{nueva.pk} está pendiente "
+            "de aprobación administrativa.",
+        )
+
+    return redirect("perfil")
 
 #Api del clima
 # #UAM google maps 12.108975711245238, -86.25688407914218
 #UAM Windy 12.109, -86.257
-
 
 def consultar_clima_api(request):
     fecha = request.GET.get("fecha")

@@ -21,6 +21,13 @@ from django.shortcuts import get_object_or_404
 from rest_framework.authentication import TokenAuthentication
 from rest_framework.decorators import authentication_classes
 
+from rest_framework.exceptions import ValidationError
+
+from .reserva_services import (
+    cancelar_reserva,
+    reprogramar_reserva,
+)
+
 @api_view(["GET"])
 def health_check(request):
     return Response({
@@ -117,6 +124,10 @@ def consultar_disponibilidad(request):
     serializer.is_valid(raise_exception=True)
     datos = serializer.validated_data
 
+    aforo = ReservaObservacion.obtener_aforo(
+        datos["fecha"]
+    )
+
     # Estados considerados para el conteo preliminar.
     # No representan reglas institucionales confirmadas.
     estados_relevantes = [
@@ -136,6 +147,10 @@ def consultar_disponibilidad(request):
     ).count()
 
     return Response({
+        "aforo_maximo": aforo["maximo"],
+        "asistentes_comprometidos": aforo["ocupados"],
+        "cupos_disponibles": aforo["disponibles"],
+
         "fecha": datos["fecha"].isoformat(),
         "hora_inicio": datos["hora_inicio"].strftime("%H:%M"),
         "hora_fin": datos["hora_fin"].strftime("%H:%M"),
@@ -189,4 +204,65 @@ def api_logout(request):
 
     return Response(
         status=status.HTTP_204_NO_CONTENT
+    )
+
+@api_view(["POST"])
+@authentication_classes([TokenAuthentication])
+@permission_classes([IsAuthenticated])
+def api_cancelar_reserva(request, reserva_id):
+
+    try:
+        reserva = cancelar_reserva(
+            request.user,
+            reserva_id,
+        )
+
+    except ValueError as error:
+        raise ValidationError({
+            "detail": str(error)
+        }) from None
+
+    return Response(
+        ReservaObservacionSerializer(reserva).data,
+        status=status.HTTP_200_OK,
+    )
+
+
+@api_view(["POST"])
+@authentication_classes([TokenAuthentication])
+@permission_classes([IsAuthenticated])
+def api_reprogramar_reserva(request, reserva_id):
+
+    campos = {
+        "fecha",
+        "hora_inicio",
+        "hora_fin",
+    }
+
+    if (
+        not isinstance(request.data, dict)
+        or set(request.data) != campos
+    ):
+        raise ValidationError({
+            "detail": (
+                "Debes proporcionar únicamente la fecha, "
+                "hora de inicio y hora de finalización."
+            )
+        })
+
+    try:
+        nueva = reprogramar_reserva(
+            request.user,
+            reserva_id,
+            request.data,
+        )
+
+    except ValueError as error:
+        raise ValidationError({
+            "detail": str(error)
+        }) from None
+
+    return Response(
+        ReservaObservacionSerializer(nueva).data,
+        status=status.HTTP_201_CREATED,
     )

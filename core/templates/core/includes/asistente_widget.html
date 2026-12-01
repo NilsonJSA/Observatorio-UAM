@@ -2,12 +2,16 @@
 
 <link
     rel="stylesheet"
-    href="{% static 'core/css/asistente.css' %}"
+    href="{% static 'core/css/asistente.css' %}?v=3"
 >
 
 <div
     id="astro-chat"
     data-endpoint="{% url 'api-asistente' %}"
+    data-endpoint-confirmar="{% url 'api-asistente-confirmar' %}"
+    {% if user.is_authenticated %}
+        data-endpoint-historial="{% url 'api-asistente-historial' %}"
+    {% endif %}
     hidden
 >
     <!-- Burbuja flotante -->
@@ -127,6 +131,12 @@
                     Crear cuenta
                 </a>
 
+            {% if user.is_authenticated %}
+                <button type="button" id="astro-chat-limpiar">
+                    Nueva conversación
+                </button>
+            {% endif %}
+
             {% endif %}
 
         </div>
@@ -170,7 +180,11 @@
                     role="status"
                     aria-live="polite"
                 >
-                    Cada pregunta se procesa por separado.
+                    {% if user.is_authenticated %}
+                        Memoria conversacional temporal.
+                    {% else %}
+                        Inicia sesión para conservar el contexto.
+                    {% endif %}
                 </small>
 
                 <button
@@ -188,6 +202,6 @@
 </div>
 
 <script
-    src="{% static 'core/js/asistente.js' %}"
+    src="{% static 'core/js/asistente.js' %}?v=3"
     defer
 ></script>

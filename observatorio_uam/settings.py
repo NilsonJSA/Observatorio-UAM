@@ -135,6 +135,7 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.0/howto/static-files/
 
 STATIC_URL = 'static/'
+STATIC_ROOT = BASE_DIR / "staticfiles"
 
 
 #Llave de API Windy
@@ -213,3 +214,11 @@ AI_TIMEOUT_SECONDS = env.int(
 # Limites iniciales del piloto, por usuario autenticado.
 AI_RATE_MINUTE = env("AI_RATE_MINUTE", default="5/min")
 AI_RATE_DAY = env("AI_RATE_DAY", default="30/day")
+
+CSRF_TRUSTED_ORIGINS = env.list(
+    "CSRF_TRUSTED_ORIGINS",
+    default=[],
+)
+
+SESSION_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG

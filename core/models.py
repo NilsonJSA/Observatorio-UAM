@@ -26,6 +26,7 @@ class ReservaObservacion(models.Model):
         ('rechazada', '❌ Rechazada / Cancelada'),
         ("cancelada_usuario", "Cancelada por el usuario"),
         ('finalizada', '🏁 Observación Finalizada'),
+        ("reprogramada", "Reprogramada por el usuario"),
     ]
 
     AFORO_MAXIMO_DIARIO = 15  # Aforo máximo diario del Observatorio
@@ -59,8 +60,24 @@ class ReservaObservacion(models.Model):
 
     # 5. Control de Aforo y Aprobación
     # Todo ticket nuevo nace en el Paso 1 automáticamente
-    estado = models.CharField(max_length=30, choices=ESTADOS_CHOICES, default='1_admin') 
-    
+    estado = models.CharField(max_length=30, choices=ESTADOS_CHOICES, default='1_admin')
+
+    reserva_origen = models.OneToOneField(
+    "self",
+    on_delete=models.PROTECT,
+    null=True,
+    blank=True,
+    related_name="solicitud_reprogramada",
+    verbose_name="Reserva de origen",
+    )
+
+    nova_operacion_id = models.UUIDField(
+        null=True,
+        blank=True,
+        unique=True,
+        editable=False,
+    )
+
     # Campo para que el Admin le escriba al usuario por qué debe reprogramar
     mensaje_admin = models.TextField(blank=True, null=True, help_text="Ej: 'El aforo máximo de 15 personas ya se alcanzó este día. Por favor elige mañana.'")
 

@@ -1,7 +1,11 @@
 from django.urls import path
 from . import api_views
 
-from .assistant_api import conversar_asistente
+from .assistant_api import (
+        conversar_asistente,
+        confirmar_reserva_asistente,
+        historial_asistente,
+    )
 
 
 urlpatterns = [
@@ -41,5 +45,29 @@ urlpatterns = [
         "asistente/",
         conversar_asistente,
         name="api-asistente",
+    ),
+
+    path(
+        "asistente/confirmar/",
+        confirmar_reserva_asistente,
+        name="api-asistente-confirmar",
+    ),
+
+    path(
+        "asistente/historial/",
+        historial_asistente,
+        name="api-asistente-historial",
+    ),
+
+    path(
+    "reservas/<int:reserva_id>/cancelar/",
+    api_views.api_cancelar_reserva,
+    name="api-cancelar-reserva",
+    ),
+
+    path(
+        "reservas/<int:reserva_id>/reprogramar/",
+        api_views.api_reprogramar_reserva,
+        name="api-reprogramar-reserva",
     ),
 ]

@@ -339,3 +339,104 @@
 #astro-chat .astro-chat-formateado > :last-child {
     margin-bottom: 0;
 }
+
+/* NOVA - Modo dia */
+
+html[data-bs-theme="light"] #astro-chat-panel {
+    background: #f8fafc;
+    color: #17212b;
+}
+
+html[data-bs-theme="light"] #astro-chat .astro-chat-cabecera,
+html[data-bs-theme="light"] #astro-chat-form {
+    background: #e2e8f0;
+}
+
+html[data-bs-theme="light"] #astro-chat .astro-chat-mensaje {
+    background: #e2e8f0;
+    color: #17212b;
+}
+
+html[data-bs-theme="light"] #astro-chat .astro-chat-usuario {
+    background: #dbeafe;
+    color: #17212b;
+}
+
+html[data-bs-theme="light"] #astro-chat-texto {
+    background: #ffffff;
+    color: #17212b;
+}
+
+html[data-bs-theme="light"] #astro-chat-texto::placeholder {
+    color: #64748b;
+}
+
+html[data-bs-theme="light"] #astro-chat-titulo,
+html[data-bs-theme="light"] #astro-chat-form label,
+html[data-bs-theme="light"] #astro-chat-aviso-envio,
+html[data-bs-theme="light"] #astro-chat .astro-chat-aviso,
+html[data-bs-theme="light"] #astro-chat .astro-chat-opciones a,
+html[data-bs-theme="light"] #astro-chat .astro-chat-formateado > strong {
+    color: #075985;
+}
+
+html[data-bs-theme="light"] #astro-chat button {
+    background: #ffffff;
+    color: #075985;
+}
+
+html[data-bs-theme="light"] #astro-chat button:hover {
+    background: #dbeafe;
+}
+
+/* NOVA - Confirmacion de solicitudes */
+
+#astro-chat .astro-chat-borrador {
+    border: 1px solid #429ab3;
+    white-space: normal;
+}
+
+#astro-chat .astro-chat-borrador-fila {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 0;
+    border-bottom: 1px solid rgba(77, 168, 218, 0.25);
+}
+
+#astro-chat .astro-chat-borrador-fila strong {
+    text-align: right;
+}
+
+#astro-chat .astro-chat-borrador-aviso {
+    font-size: 12px;
+    line-height: 1.5;
+    margin: 12px 0;
+}
+
+#astro-chat .astro-chat-borrador-acciones {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+#astro-chat .astro-chat-confirmar {
+    font-weight: 600;
+    background: #20546b;
+    color: #ffffff;
+}
+
+#astro-chat .astro-chat-confirmar:hover {
+    background: #286c85;
+}
+
+html[data-bs-theme="light"] #astro-chat .astro-chat-confirmar {
+    background: #075985;
+    color: #ffffff;
+}
+
+html[data-bs-theme="light"] #astro-chat .astro-chat-confirmar:hover {
+    background: #0c4a6e;
+}

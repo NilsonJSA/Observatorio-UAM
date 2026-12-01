@@ -99,7 +99,10 @@ class AsistenteAPITests(APITestCase):
             respuesta.data,
         )
 
-        self.mock_ia.assert_called_once_with("Hola")
+        self.mock_ia.assert_called_once_with(
+            "Hola",
+            permitir_consultas=False,
+            )
 
     def test_responde_con_token_y_solo_envia_el_mensaje(self):
         respuesta = self.client.post(
@@ -120,7 +123,10 @@ class AsistenteAPITests(APITestCase):
         )
 
         # El campo extra "system" no se pasa al cliente de IA.
-        self.mock_ia.assert_called_once_with("Hola")
+        self.mock_ia.assert_called_once_with(
+            "Hola",
+            permitir_consultas=True,
+            )
 
         self.assertIn(
             "no-store",

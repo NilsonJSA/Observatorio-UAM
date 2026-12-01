@@ -18,6 +18,26 @@ from rest_framework.throttling import UserRateThrottle
 
 from .assistant_client import ErrorAsistente, responder_mensaje
 
+from .assistant_tools import (
+    ejecutar_consulta,
+    formatear_consulta
+)
+
+from rest_framework.permissions import IsAuthenticated
+
+from .assistant_tools import (
+    preparar_solicitud,
+    confirmar_solicitud,
+)
+
+from .assistant_memory import (
+    clave_memoria,
+    guardar_turno,
+    contexto_para_modelo,
+    historial_visible,
+    borrar_memoria,
+)
+
 class SesionAsistenteConCSRF(SessionAuthentication):
     """
     Conserva la autenticacion por sesion y comprueba CSRF
@@ -107,11 +127,27 @@ def conversar_asistente(request):
     serializer = MensajeAsistenteSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
 
+    pregunta = serializer.validated_data["mensaje"]
+    clave = clave_memoria(request)
+
+    opciones = {
+        "permitir_consultas": bool(
+            request.user.is_authenticated
+            and request.user.is_active
+        ),
+    }
+
+    historial = contexto_para_modelo(clave)
+
+    if historial:
+        opciones["historial"] = historial
+
     try:
         # Solo se envia el texto validado.
         # No se envian cuentas, tokens ni reservas del usuario.
         resultado = responder_mensaje(
-            serializer.validated_data["mensaje"]
+            pregunta,
+            **opciones,
         )
 
     except ErrorAsistente as error:
@@ -154,8 +190,165 @@ def conversar_asistente(request):
             status=codigo_http,
         )
 
-    # Exponer solamente los campos necesarios para el chat.
+    contexto_seguro = None
+
+    if "consulta" in resultado:
+        consulta = resultado["consulta"]
+
+        nombre = consulta["nombre"]
+        argumentos = consulta["argumentos"]
+
+        if nombre == "preparar_solicitud":
+            borrador = preparar_solicitud(
+                request.user,
+                argumentos,
+            )
+
+            respuesta = (
+                "He preparado tu solicitud de observación. "
+                "Revisa los datos antes de confirmarla."
+            )
+
+            guardar_turno(
+                clave,
+                pregunta,
+                respuesta + (
+                    " Si recargaste la página, debes preparar "
+                    "otro borrador para confirmar."
+                ),
+                contexto=(
+                    "Se preparó un borrador. "
+                    "El registro requiere confirmación "
+                    "mediante la interfaz."
+                ),
+            )
+
+            return Response({
+                "nombre": settings.AI_ASSISTANT_NAME,
+                "respuesta": respuesta,
+                "borrador": borrador,
+            })
+
+        datos_consulta = ejecutar_consulta(
+            request.user,
+            nombre,
+            argumentos,
+        )
+
+        resultado["respuesta"] = formatear_consulta(
+            nombre,
+            datos_consulta,
+        )
+
+        contexto_seguro = (
+            "AstroUAM ejecutó la consulta autorizada "
+            "y mostró los resultados directamente al usuario."
+        )
+
+    guardar_turno(
+        clave,
+        pregunta,
+        resultado["respuesta"],
+        contexto=contexto_seguro,
+    )
+
     return Response({
         "nombre": resultado["nombre"],
         "respuesta": resultado["respuesta"],
+    })
+
+@never_cache
+@api_view(["POST"])
+@authentication_classes([
+    TokenAuthentication,
+    SesionAsistenteConCSRF,
+])
+@permission_classes([IsAuthenticated])
+@throttle_classes([
+    AsistenteMinutoThrottle,
+    AsistenteDiaThrottle,
+])
+def confirmar_reserva_asistente(request):
+
+    datos = request.data
+
+    if (
+        not isinstance(datos, dict)
+        or set(datos) != {"token", "confirmar"}
+        or datos["confirmar"] is not True
+    ):
+        return Response(
+            {
+                "detail": (
+                    "Se requiere una confirmación explícita."
+                )
+            },
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    reserva, creada = confirmar_solicitud(
+        request.user,
+        datos["token"],
+    )
+
+    if creada:
+        guardar_turno(
+            clave_memoria(request),
+            "Confirmación mediante el botón.",
+            (
+                f"Solicitud #{reserva.pk} registrada correctamente. "
+                "Pendiente de revisión administrativa."
+            ),
+            contexto=(
+                "El usuario confirmó mediante la interfaz. "
+                "AstroUAM registró la solicitud pendiente "
+                "de aprobación."
+            ),
+        )
+
+    return Response(
+        {
+            "id": reserva.pk,
+            "estado": reserva.estado,
+            "estado_display": reserva.get_estado_display(),
+            "creada": creada,
+            "mensaje": (
+                "Solicitud registrada correctamente. "
+                "Pendiente de revisión administrativa."
+                if creada else
+                "Esta solicitud ya fue registrada anteriormente."
+            ),
+        },
+        status=(
+            status.HTTP_201_CREATED
+            if creada else
+            status.HTTP_200_OK
+        ),
+    )
+
+@never_cache
+@api_view(["GET", "DELETE"])
+@authentication_classes([
+    TokenAuthentication,
+    SesionAsistenteConCSRF,
+])
+@permission_classes([IsAuthenticated])
+def historial_asistente(request):
+    clave = clave_memoria(request)
+
+    if clave is None:
+        return Response(
+            {"detail": "Sesión no disponible."},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+
+    if request.method == "DELETE":
+        borrar_memoria(clave)
+
+        return Response(
+            status=status.HTTP_204_NO_CONTENT
+        )
+
+    return Response({
+        "turnos": historial_visible(clave),
     })

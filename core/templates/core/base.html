@@ -489,6 +489,16 @@ html[data-bs-theme="light"] .space-card {
                 </a
             </li>
 
+            {% if user.is_staff and user.is_superuser %}
+            <li class="nav-item">
+                <a
+                    class="nav-link text-warning fw-bold"
+                    href="{% url 'admin:index' %}"
+                >
+                    🛡️ Administración
+                </a></li>
+            {% endif %}
+
             <li class="nav-item">
                 <a class="nav-link text-danger" href="{% url 'logout' %}">Cerrar Sesión</a>
             </li>
@@ -539,4 +549,27 @@ html[data-bs-theme="light"] .space-card {
     <!-- Asistente virtual AstroUAM -->
     {% include 'core/includes/asistente_widget.html' %}
 </body>
+<script>
+    document.querySelectorAll(
+        "[data-password-toggle]"
+    ).forEach(boton => {
+
+        const campo = document.getElementById(
+            boton.dataset.passwordToggle
+        );
+
+        if (!campo) return;
+
+        boton.addEventListener("click", () => {
+
+            const mostrar = campo.type === "password";
+
+            campo.type = mostrar ? "text" : "password";
+
+            boton.textContent = mostrar
+                ? "Ocultar"
+                : "Mostrar";
+        });
+    });
+</script>
 </html>

@@ -24,8 +24,30 @@
                     </select>
                 </div>
                 <div class="mb-4">
-                    <label class="form-label">Contraseña</label>
-                    <input type="password" name="password" class="form-control" required>
+                    <label for="contrasena" class="form-label">
+                        Contraseña
+                    </label>
+
+                    <div class="input-group">
+                        <input
+                            type="password"
+                            id="contrasena"
+                            name="password"
+                            class="form-control"
+                            placeholder="••••••••"
+                            autocomplete="new-password"
+                            required
+                        >
+
+                        <button
+                            type="button"
+                            class="btn btn-neon"
+                            data-password-toggle="contrasena"
+                            aria-controls="contrasena"
+                        >
+                            Mostrar
+                        </button>
+                    </div>
                 </div>
                 <button type="submit" class="btn btn-neon w-100">Solicitar Acceso</button>
             </form>

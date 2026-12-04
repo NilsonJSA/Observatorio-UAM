@@ -17,6 +17,11 @@ Including another URLconf
 from django.contrib import admin
 from django.urls import path, include
 
+# Personalización del panel administrativo
+admin.site.site_header = "AstroUAM | Administración"
+admin.site.site_title = "AstroUAM"
+admin.site.index_title = "Gestión del Observatorio Copérnico"
+
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('core.urls')), #Delegamos las rutas a nuestra app 'core'

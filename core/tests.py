@@ -982,6 +982,7 @@ class ClimaWindyAPITests(TestCase):
 
         post_simulado.assert_called_once()
 
+    @override_settings(WEATHER_MODE="PRUEBAS")
     @patch("core.weather_client.requests.post")
     def test_clima_desfavorable(self, post_simulado):
 

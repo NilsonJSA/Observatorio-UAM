@@ -163,6 +163,11 @@ def agendar_view(request):
             "datos_formulario": (
                 request.POST if request.method == "POST" else {}
             ),
+            "modo_clima": settings.WEATHER_MODE,
+            "bloqueo_clima_habilitado": (
+                getattr(settings, "WINDY_REAL_VERIFIED", False)
+                and getattr(settings, "WEATHER_CRITERIA_APPROVED", False)
+            ),
         },
     )
 
@@ -272,42 +277,91 @@ def consultar_clima_api(request):
         nubosidad = resultado["nubosidad"]
         lluvia = resultado["precipitacion_3h"]
 
-        if settings.WEATHER_MODE == "PRUEBAS":
-            origen = "Datos meteorológicos de prueba"
-        else:
-            origen = "Evaluación meteorológica"
+        modo = settings.WEATHER_MODE
 
-        if estado == "desfavorable":
+        fuente_verificada = getattr(
+            settings, "WINDY_REAL_VERIFIED", False
+        )
+
+        criterios_aprobados = getattr(
+            settings, "WEATHER_CRITERIA_APPROVED", False
+        )
+
+        bloqueo_habilitado = (
+            fuente_verificada and criterios_aprobados
+        )
+
+        favorable = estado == "favorable"
+
+        indicadores = (
+            "favorables" if favorable else "desfavorables"
+        )
+
+        medicion = (
+            f"{nubosidad}% de nubosidad y "
+            f"{lluvia} mm de precipitación "
+            "acumulada en tres horas."
+        )
+
+        if modo == "PRUEBAS":
             mensaje = (
-                f"⚠️ {origen}: "
-                f"{nubosidad}% de nubosidad y "
-                f"{lluvia} mm de precipitación "
-                "acumulada en tres horas. "
-                "Indicadores desfavorables según "
-                "los umbrales provisionales."
+                f"🧪 Datos meteorológicos de prueba: {medicion} "
+                f"Indicadores {indicadores}. "
+                "El resultado meteorológico no limita el envío. "
+                "Puedes enviar tu solicitud para revisión administrativa."
             )
 
-            if settings.WEATHER_MODE == "PRUEBAS":
+        elif modo == "REAL_BLOQUEO":
+
+            if not bloqueo_habilitado:
+                mensaje = (
+                    f"⚠️ Evaluación meteorológica: {medicion} "
+                    f"Indicadores {indicadores}. "
+                    "El agendamiento requiere la verificación "
+                    "de la fuente y la aprobación de los criterios "
+                    "meteorológicos."
+                )
+
+            elif favorable:
+                mensaje = (
+                    f"✅ Condiciones meteorológicas favorables: "
+                    f"{medicion} "
+                    "Puedes enviar tu solicitud para revisión "
+                    "administrativa. Esto no constituye una aprobación."
+                )
+
+            else:
+                mensaje = (
+                    f"⛔ Condiciones meteorológicas desfavorables: "
+                    f"{medicion} "
+                    "Selecciona otra fecha u horario."
+                )
+
+        else:
+            icono = "ℹ️" if favorable else "⚠️"
+
+            mensaje = (
+                f"{icono} Evaluación meteorológica: {medicion} "
+                f"Indicadores {indicadores}."
+            )
+
+            if not bloqueo_habilitado:
                 mensaje += (
-                    " Puedes enviar tu solicitud "
-                    "para revisión administrativa."
+                    " Información orientativa, "
+                    "sin validación operativa."
+                )
+
+            if favorable:
+                mensaje += (
+                    " Puedes enviar tu solicitud para revisión "
+                    "administrativa. Esto no constituye una aprobación."
                 )
             else:
                 mensaje += (
-                    " La solicitud está sujeta a "
-                    "la política meteorológica del servidor."
+                    " Se recomienda seleccionar otro horario, "
+                    "aunque puedes enviar tu solicitud "
+                    "para revisión administrativa."
                 )
-
-        else:
-            mensaje = (
-                f"ℹ️ {origen}: "
-                f"{nubosidad}% de nubosidad y "
-                f"{lluvia} mm de precipitación "
-                "acumulada en tres horas. "
-                "Indicadores favorables según "
-                "los umbrales provisionales. "
-                "Esto no constituye una aprobación."
-            )
 
         return JsonResponse({
             "estado": estado,

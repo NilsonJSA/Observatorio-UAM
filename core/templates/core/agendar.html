@@ -91,6 +91,11 @@ style="
                 border: 1px dashed #4da8da;
             "
 >
+{% if modo_clima != "REAL_BLOQUEO" %}
+    <small class="theme-label d-block text-center mb-1">
+        Modo meteorológico: {{ modo_clima }}
+    </small>
+{% endif %}
 <small id="clima_status" class="text-info d-block text-center">
     ☁️ Esperando selección de fecha para consultar el radar meteorológico...
 </small>
@@ -186,6 +191,13 @@ style="
     let temporizadorClima;
     let versionConsultaClima = 0;
 
+    let estadoClima = "pendiente";
+
+    const modoClima = "{{ modo_clima|escapejs }}";
+
+    const bloqueoClimaHabilitado =
+        {{ bloqueo_clima_habilitado|yesno:"true,false" }};
+
     const btnReserva = document.getElementById("btn_enviar_reserva");
     const formulario = btnReserva.closest("form");
 
@@ -259,17 +271,38 @@ style="
         return valido;
     }
 
-    // El botón depende del formulario, NO del clima
+
+    // El botón depende del formulario y de la política meteorológica.
     function actualizarBotonReserva(validacionCorrecta) {
-        const puedeEnviar =
-        validacionCorrecta && formulario.checkValidity();
+        let puedeEnviar =
+            validacionCorrecta && formulario.checkValidity();
+
+        let mensaje = puedeEnviar
+            ? "📩 Enviar solicitud de observación"
+            : "Completa o corrige el formulario";
+
+        if (puedeEnviar && modoClima === "REAL_BLOQUEO") {
+
+            if (!bloqueoClimaHabilitado) {
+                puedeEnviar = false;
+                mensaje = "🔒 Agendamiento pendiente de habilitación";
+
+            } else if (estadoClima === "pendiente") {
+                puedeEnviar = false;
+                mensaje = "⏳ Validando condiciones meteorológicas";
+
+            } else if (estadoClima === "desfavorable") {
+                puedeEnviar = false;
+                mensaje = "🔒 Condiciones meteorológicas desfavorables";
+            }
+        }
 
         btnReserva.disabled = !puedeEnviar;
+        btnReserva.textContent = mensaje;
 
-        btnReserva.textContent = puedeEnviar
-        ? "📩 Enviar solicitud de observación"
-        : "Completa o corrige el formulario";
+        return puedeEnviar;
     }
+
 
     function consultarClima() {
         // Identifica la consulta más reciente
@@ -279,7 +312,9 @@ style="
 
         const validos = validarFechaYHorario();
 
-        // Siempre actualizar el botón independientemente de Windy
+        // Reiniciar el estado al cambiar la fecha o el horario.
+        estadoClima = "pendiente";
+
         actualizarBotonReserva(validos);
 
         // Primero comprobar que existan fecha y horarios
@@ -334,46 +369,71 @@ style="
             .then(response => response.json())
             .then(data => {
 
-                // Ignorar respuestas de consultas anteriores
                 if (versionActual !== versionConsultaClima) return;
 
-                // Mostrar el mensaje enviado por Django
+                estadoClima = data.estado || "error_servicio";
+
                 statusDiv.textContent =
-                data.mensaje || "Pronóstico no disponible.";
+                    data.mensaje || "Pronóstico no disponible.";
 
-                if (data.estado === "favorable") {
+                const evaluado =
+                    estadoClima === "favorable" ||
+                    estadoClima === "desfavorable";
 
-                    statusDiv.className =
-                    "text-info d-block text-center fw-bold";
-
-                } else if (data.estado === "desfavorable") {
-
-                    statusDiv.className =
-                    "text-warning d-block text-center fw-bold";
-
-                } else if (data.estado === "error_servicio") {
+                if (evaluado && modoClima === "PRUEBAS") {
 
                     statusDiv.className =
-                    "text-warning d-block text-center fw-bold";
+                        "text-info d-block text-center fw-bold";
+
+                } else if (
+                    evaluado &&
+                    modoClima === "REAL_BLOQUEO" &&
+                    !bloqueoClimaHabilitado
+                ) {
+
+                    statusDiv.className =
+                        "text-warning d-block text-center fw-bold";
+
+                } else if (estadoClima === "favorable") {
+
+                    statusDiv.className =
+                        modoClima === "REAL_BLOQUEO"
+                            ? "text-success d-block text-center fw-bold"
+                            : "text-info d-block text-center fw-bold";
+
+                } else if (estadoClima === "desfavorable") {
+
+                    statusDiv.className =
+                        modoClima === "REAL_BLOQUEO"
+                            ? "text-danger d-block text-center fw-bold"
+                            : "text-warning d-block text-center fw-bold";
+
+                } else if (estadoClima === "error_servicio") {
+
+                    statusDiv.className =
+                        "text-warning d-block text-center fw-bold";
 
                 } else {
 
                     statusDiv.className =
-                    "text-info d-block text-center";
+                        "text-info d-block text-center";
                 }
 
-                // Windy no habilita ni bloquea el botón
+                actualizarBotonReserva(validarFechaYHorario());
             })
             .catch(() => {
-
                 if (versionActual !== versionConsultaClima) return;
 
+                estadoClima = "error_servicio";
+
                 statusDiv.textContent =
-                "⚠️ No fue posible consultar el pronóstico. " +
-                "Puedes enviar tu solicitud para revisión.";
+                    "⚠️ No fue posible consultar el pronóstico. " +
+                    "El servidor aplicará la política meteorológica.";
 
                 statusDiv.className =
-                "text-warning d-block text-center";
+                    "text-warning d-block text-center";
+
+                actualizarBotonReserva(validarFechaYHorario());
             });
 
         }, 800);
@@ -401,13 +461,12 @@ style="
         actualizarBotonReserva(validarFechaYHorario());
     });
 
-    // Protección adicional antes de enviar el formulario
+    // Protección adicional antes de enviar el formulario.
     formulario.addEventListener("submit", function(evento) {
         const validos = validarFechaYHorario();
 
-        if (!validos || !formulario.checkValidity()) {
+        if (!actualizarBotonReserva(validos)) {
             evento.preventDefault();
-            actualizarBotonReserva(validos);
         }
     });
 

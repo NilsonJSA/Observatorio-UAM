@@ -80,8 +80,12 @@ def register_view(request):
         serializer = RegistroUsuarioSerializer(
             data={
                 "nombre": request.POST.get("nombre", ""),
+                "apellidos": request.POST.get("apellidos", ""),
                 "email": request.POST.get("email", ""),
                 "password": request.POST.get("password", ""),
+                "tipo_usuario": request.POST.get(
+                    "tipo_usuario", "no_especificado"
+                ),
             }
         )
         if serializer.is_valid():
@@ -106,9 +110,16 @@ def register_view(request):
                 request.POST.get("nombre", "")
                 if request.method == "POST" else ""
             ),
+            "apellidos_previos": (
+                request.POST.get("apellidos", "")
+                if request.method == "POST" else ""
+            ),
             "email_previo": (
                 request.POST.get("email", "")
                 if request.method == "POST" else ""
+            ),
+            "tipo_usuario_previo": request.POST.get(
+                "tipo_usuario", "no_especificado"
             ),
         },
     )

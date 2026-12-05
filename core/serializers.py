@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import ReservaObservacion
+from .models import ReservaObservacion, PerfilUsuario
 
 from django.utils import timezone
 
@@ -185,10 +185,22 @@ class ConsultaDisponibilidadSerializer(serializers.Serializer):
 
 class RegistroUsuarioSerializer(serializers.Serializer):
     nombre = serializers.CharField(max_length=150)
+    apellidos = serializers.CharField(
+            max_length=150,
+            required=False,
+            allow_blank=True,
+            default=""
+        )
     email = serializers.EmailField(max_length=150)
     password = serializers.CharField(
         write_only=True,
         trim_whitespace=False
+    )
+
+    tipo_usuario = serializers.ChoiceField(
+        choices=PerfilUsuario.TipoUsuario.choices,
+        required=False,
+        default=PerfilUsuario.TipoUsuario.NO_ESPECIFICADO,
     )
 
     def validate_email(self, value):
@@ -209,7 +221,8 @@ class RegistroUsuarioSerializer(serializers.Serializer):
         usuario = User(
             username=attrs["email"],
             email=attrs["email"],
-            first_name=attrs["nombre"]
+            first_name=attrs["nombre"],
+            last_name=attrs.get("apellidos", ""),
         )
 
         try:
@@ -224,12 +237,21 @@ class RegistroUsuarioSerializer(serializers.Serializer):
 
         return attrs
 
+    @transaction.atomic
     def create(self, validated_data):
         User = get_user_model()
 
-        return User.objects.create_user(
+        usuario = User.objects.create_user(
             username=validated_data["email"],
             email=validated_data["email"],
             first_name=validated_data["nombre"],
-            password=validated_data["password"]
+            last_name=validated_data.get("apellidos", ""),
+            password=validated_data["password"],
         )
+
+        PerfilUsuario.objects.create(
+            usuario=usuario,
+            tipo_usuario=validated_data["tipo_usuario"],
+        )
+
+        return usuario

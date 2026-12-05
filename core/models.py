@@ -5,6 +5,37 @@ from django.core.validators import MinValueValidator
 from django.core.exceptions import ValidationError
 from django.db.models import Sum
 
+class PerfilUsuario(models.Model):
+
+    class TipoUsuario(models.TextChoices):
+        NO_ESPECIFICADO = "no_especificado", "No especificado"
+        ESTUDIANTE = "estudiante", "Estudiante"
+        DOCENTE = "docente", "Docente"
+        EXTERNO = "externo", "Investigador externo"
+
+    usuario = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="perfil_usuario",
+    )
+
+    tipo_usuario = models.CharField(
+        max_length=20,
+        choices=TipoUsuario.choices,
+        default=TipoUsuario.NO_ESPECIFICADO,
+        verbose_name="Tipo de usuario",
+    )
+
+    class Meta:
+        verbose_name = "Perfil de usuario"
+        verbose_name_plural = "Perfiles de usuarios"
+
+    def __str__(self):
+        return (
+            f"{self.usuario.username} - "
+            f"{self.get_tipo_usuario_display()}"
+        )
+
 class ReservaObservacion(models.Model):
     # 1. Opciones del formulario (¿Qué quieren ver?)
     OBJETIVOS_CHOICES = [

@@ -485,7 +485,7 @@ html[data-bs-theme="light"] .space-card {
 
             <li class="nav-item">
                 <a class="nav-link text-info fw-bold" href="{% url 'perfil' %}">
-                    👤 {{ user.first_name|default:user.username }}
+                    👤 {{ user.get_full_name|default:user.username }}
                 </a
             </li>
 

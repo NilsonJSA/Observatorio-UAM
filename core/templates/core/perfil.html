@@ -15,19 +15,33 @@
                 <div class="mb-3 border-bottom border-secondary pb-2">
                     <small class="theme-label d-block"> Nombre Completo </small>
                     <span class="fs-5 fw-bold">
-                        {{ user.first_name|default:"No especificado" }}
+                        {{ user.get_full_name|default:"No especificado" }}
                     </span>
                 </div>
 
                 <div class="mb-3 border-bottom border-secondary pb-2">
-                    <small class="theme-label d-block"> Correo Institucional </small>
+                    <small class="theme-label d-block"> Correo electrónico </small>
                     <span class="fs-5 fw-bold"> {{ user.email }} </span>
                 </div>
 
-                <div class="mb-4 border-bottom border-secondary pb-2">
-                    <small class="theme-label d-block"> Usuario del Sistema </small>
-                    <span class="fs-5 fw-bold"> @{{ user.username }} </span>
+                <div class="mb-3 border-bottom border-secondary pb-2">
+                    <small class="theme-label d-block">
+                        Identificador de acceso
+                    </small>
+                    <span class="fs-5 fw-bold">
+                        {{ user.username }}
+                    </span>
                 </div>
+
+                <div class="mb-4 border-bottom border-secondary pb-2">
+                    <small class="theme-label d-block">
+                        Tipo de usuario
+                    </small>
+                    <span class="fs-5 fw-bold">
+                        {{ user.perfil_usuario.get_tipo_usuario_display|default:"No especificado" }}
+                    </span>
+                </div>
+
                 <div class="d-grid gap-2">
                     <a href="{% url 'agendar' %}" class="btn btn-neon">
                         Agendar nueva observación

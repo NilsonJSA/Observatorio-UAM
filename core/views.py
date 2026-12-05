@@ -40,24 +40,39 @@ def home(request):
 
 # Vista de Inicio de Sesión
 def login_view(request):
-    if request.method == 'POST':
-        # 1. Capturamos lo que el usuario escribió
-        email = request.POST.get('email')
-        contrasena = request.POST.get('password')
+    if request.method == "POST":
 
-        # 2. Django usa 'username' por defecto. Como pedimos correo,
-        # le decimos que valide usando el email en el campo username.
-        user = authenticate(request, username=email, password=contrasena)
+        identificador = request.POST.get(
+            "email", ""
+        ).strip()
 
-        # 3. Verificamos si existe y la contraseña es correcta
-        if user is not None:
-            login(request, user) # ¡Sesión iniciada!
-            return redirect('home') # Lo mandamos a la página principal
-        else:
-            # Si falla, mandamos un mensaje de error
-            messages.error(request, "Correo o contraseña incorrectos.")
+        contrasena = request.POST.get(
+            "password", ""
+        )
 
-    return render(request, 'core/login.html')
+        usuario = authenticate(
+            request,
+            username=identificador,
+            password=contrasena,
+        )
+
+        if usuario is not None and usuario.is_active:
+
+            login(request, usuario)
+
+            # Acceso al panel administrativo.
+            if usuario.is_staff and usuario.is_superuser:
+                return redirect("admin:index")
+
+            # Acceso normal de investigadores.
+            return redirect("home")
+
+        messages.error(
+            request,
+            "Usuario, correo o contraseña incorrectos."
+        )
+
+    return render(request, "core/login.html")
 
 # Vista de Registro
 def register_view(request):
@@ -65,8 +80,12 @@ def register_view(request):
         serializer = RegistroUsuarioSerializer(
             data={
                 "nombre": request.POST.get("nombre", ""),
+                "apellidos": request.POST.get("apellidos", ""),
                 "email": request.POST.get("email", ""),
                 "password": request.POST.get("password", ""),
+                "tipo_usuario": request.POST.get(
+                    "tipo_usuario", "no_especificado"
+                ),
             }
         )
         if serializer.is_valid():
@@ -91,9 +110,16 @@ def register_view(request):
                 request.POST.get("nombre", "")
                 if request.method == "POST" else ""
             ),
+            "apellidos_previos": (
+                request.POST.get("apellidos", "")
+                if request.method == "POST" else ""
+            ),
             "email_previo": (
                 request.POST.get("email", "")
                 if request.method == "POST" else ""
+            ),
+            "tipo_usuario_previo": request.POST.get(
+                "tipo_usuario", "no_especificado"
             ),
         },
     )

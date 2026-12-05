@@ -45,7 +45,6 @@ class DecisionReservaForm(forms.ModelForm):
 
         return datos
 
-
 @admin.register(ReservaObservacion)
 class ReservaAdmin(admin.ModelAdmin):
     form = DecisionReservaForm
@@ -53,11 +52,41 @@ class ReservaAdmin(admin.ModelAdmin):
     list_display = (
         "id",
         "usuario",
+        "nombre_solicitante",
+        "tipo_usuario_solicitante",
         "fecha",
         "cantidad_asistentes",
         "estado",
     )
-    list_filter = ("estado", "fecha")
+    list_filter = ("estado", "fecha", "usuario__perfil_usuario__tipo_usuario")
+
+    search_fields = (
+        "usuario__username",
+        "usuario__first_name",
+        "usuario__last_name",
+        "usuario__email",
+    )
+
+    list_select_related = (
+        "usuario",
+        "usuario__perfil_usuario",
+    )
+    @admin.display(description="Nombre del solicitante")
+    def nombre_solicitante(self, obj):
+        return obj.usuario.get_full_name() or obj.usuario.username
+
+    @admin.display(description="Tipo de usuario")
+    def tipo_usuario_solicitante(self, obj):
+        perfil = getattr(
+            obj.usuario,
+            "perfil_usuario",
+            None,
+        )
+
+        if perfil is None:
+            return "No especificado"
+
+        return perfil.get_tipo_usuario_display()
 
     fields = (
         "usuario",

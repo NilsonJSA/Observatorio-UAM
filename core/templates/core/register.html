@@ -8,26 +8,93 @@
             <form method="POST" action="{% url 'register' %}">
                 {% csrf_token %}
                 <div class="mb-3">
-                    <label class="form-label">Nombre Completo</label>
-                    <input type="text" name="nombre" class="form-control" placeholder="Ej. Nilson Saballos" value="{{ nombre_previo }}" required>
+                    <label for="nombre" class="form-label">Nombre o nombres</label>
+                    <input
+                        type="text"
+                        id="nombre"
+                        name="nombre"
+                        class="form-control"
+                        maxlength="150"
+                        placeholder="Ej. Nilson Saballos"
+                        value="{{ nombre_previo }}"
+                        autocomplete="given-name"
+                        required
+                    >
+                </div>
+                <div class="mb-3">
+                    <label for="apellidos" class="form-label">Apellidos</label>
+                        <input
+                            type="text"
+                            id="apellidos"
+                            name="apellidos"
+                            class="form-control"
+                            maxlength="150"
+                            value="{{ apellidos_previos }}"
+                            autocomplete="family-name"
+                            placeholder="Introduce tus apellidos"
+                        >
                 </div>
                 <div class="mb-3">
                     <label class="form-label">Correo Electrónico</label>
                     <input type="email" name="email" class="form-control" placeholder="correo@uam.edu.ni" value="{{ email_previo }}" required>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label">Rol</label>
-                    <select name="rol" class="form-control">
-                        <option value="estudiante">Estudiante</option>
-                        <option value="docente">Docente</option>
-                        <option value="externo">Investigador Externo</option>
+                    <label for="tipo_usuario" class="form-label">
+                        Tipo de usuario
+                    </label>
+
+                    <select
+                        id="tipo_usuario"
+                        name="tipo_usuario"
+                        class="form-control"
+                    >
+                        <option value="no_especificado">
+                            Selecciona tu categoría
+                        </option>
+
+                        <option value="estudiante"
+                            {% if tipo_usuario_previo == "estudiante" %}selected{% endif %}>
+                            Estudiante
+                        </option>
+
+                        <option value="docente"
+                            {% if tipo_usuario_previo == "docente" %}selected{% endif %}>
+                            Docente
+                        </option>
+
+                        <option value="externo"
+                            {% if tipo_usuario_previo == "externo" %}selected{% endif %}>
+                            Investigador externo
+                        </option>
                     </select>
                 </div>
                 <div class="mb-4">
-                    <label class="form-label">Contraseña</label>
-                    <input type="password" name="password" class="form-control" required>
+                    <label for="contrasena" class="form-label">
+                        Contraseña
+                    </label>
+
+                    <div class="input-group">
+                        <input
+                            type="password"
+                            id="contrasena"
+                            name="password"
+                            class="form-control"
+                            placeholder="••••••••"
+                            autocomplete="new-password"
+                            required
+                        >
+
+                        <button
+                            type="button"
+                            class="btn btn-neon"
+                            data-password-toggle="contrasena"
+                            aria-controls="contrasena"
+                        >
+                            Mostrar
+                        </button>
+                    </div>
                 </div>
-                <button type="submit" class="btn btn-neon w-100">Solicitar Acceso</button>
+                <button type="submit" class="btn btn-neon w-100">Registrarse</button>
             </form>
         </div>
     </div>

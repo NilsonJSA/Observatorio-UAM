@@ -81,7 +81,7 @@ def api_login(request):
         "user": {
             "id": user.id,
             "email": user.email,
-            "nombre": user.first_name,
+            "nombre": user.get_full_name(),
         }
     })
 
@@ -192,7 +192,7 @@ def api_registro(request):
     return Response({
         "id": usuario.id,
         "email": usuario.email,
-        "nombre": usuario.first_name,
+        "nombre": usuario.get_full_name(),
     }, status=status.HTTP_201_CREATED)
 
 @api_view(["POST"])

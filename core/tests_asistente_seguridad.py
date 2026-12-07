@@ -67,16 +67,23 @@ class SeguridadAsistenteTests(TestCase):
         resultado = ejecutar_consulta(
             self.usuario,
             "consultar_cupos",
-            {"fecha": self.fecha.isoformat()},
+            {
+                "fecha": self.fecha.isoformat(),
+                "hora_inicio": "19:00",
+                "hora_fin": "21:00",
+            },
         )
 
         self.assertEqual(resultado["aforo_maximo"], 15)
-        self.assertEqual(resultado["cupos_disponibles"], 9)
+        self.assertEqual(resultado["cupos_disponibles"], 11)
+        self.assertEqual(resultado["unidad_aforo"], "intervalo")
 
         self.assertEqual(
             set(resultado),
             {
                 "fecha",
+                "hora_inicio",
+                "hora_fin",
                 "aforo_maximo",
                 "cupos_disponibles",
                 "unidad_aforo",
@@ -194,5 +201,17 @@ class SeguridadAsistenteTests(TestCase):
                     ejecutar_consulta(
                         self.usuario,
                         "consultar_cupos",
-                        {"fecha": fecha},
+                        {
+                            "fecha": fecha,
+                            "hora_inicio": "19:00",
+                            "hora_fin": "20:00",
+                        },
                     )
+
+    def test_consulta_cupos_requiere_intervalo(self):
+        with self.assertRaises(ValidationError):
+            ejecutar_consulta(
+                self.usuario,
+                "consultar_cupos",
+                {"fecha": self.fecha.isoformat()},
+            )

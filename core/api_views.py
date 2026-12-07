@@ -125,7 +125,9 @@ def consultar_disponibilidad(request):
     datos = serializer.validated_data
 
     aforo = ReservaObservacion.obtener_aforo(
-        datos["fecha"]
+        datos["fecha"],
+        datos["hora_inicio"],
+        datos["hora_fin"],
     )
 
     # Estados considerados para el conteo preliminar.

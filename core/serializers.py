@@ -107,6 +107,8 @@ class ReservaCreacionSerializer(serializers.ModelSerializer):
         error = ReservaObservacion.error_aforo(
             attrs["fecha"],
             attrs.get("cantidad_asistentes", 1),
+            attrs["hora_inicio"],
+            attrs["hora_fin"],
         )
 
         if error:
@@ -166,6 +168,8 @@ class ReservaCreacionSerializer(serializers.ModelSerializer):
         error = ReservaObservacion.error_aforo(
             validated_data["fecha"],
             validated_data.get("cantidad_asistentes", 1),
+            validated_data["hora_inicio"],
+            validated_data["hora_fin"],
         )
 
         if error:

@@ -33,13 +33,20 @@ class AforoTests(APITestCase):
             "cantidad_asistentes": 1,
         }
 
-    def crear_existente(self, cantidad, estado="1_admin"):
+    def crear_existente(
+        self,
+        cantidad,
+        estado="1_admin",
+        *,
+        inicio=time(19, 0),
+        fin=time(20, 0),
+    ):
         return ReservaObservacion.objects.create(
             usuario=self.usuario,
             objetivo="luna",
             fecha=self.fecha,
-            hora_inicio=time(18, 0),
-            hora_fin=time(19, 0),
+            hora_inicio=inicio,
+            hora_fin=fin,
             cantidad_asistentes=cantidad,
             estado=estado,
         )
@@ -171,8 +178,8 @@ class AforoTests(APITestCase):
                 "usuario": self.usuario.pk,
                 "objetivo": "saturno",
                 "fecha": self.fecha.isoformat(),
-                "hora_inicio": "20:00",
-                "hora_fin": "21:00",
+                "hora_inicio": "19:30",
+                "hora_fin": "20:30",
                 "cantidad_asistentes": "2",
                 "estado": "1_admin",
                 "comentarios": "",
@@ -210,7 +217,11 @@ class AforoTests(APITestCase):
         with self.assertRaises(DRFValidationError):
             segunda.save(usuario=self.usuario)
 
-        aforo = ReservaObservacion.obtener_aforo(self.fecha)
+        aforo = ReservaObservacion.obtener_aforo(
+            self.fecha,
+            time(19, 0),
+            time(20,0),
+        )
 
         self.assertEqual(aforo["ocupados"], 15)
         self.assertEqual(aforo["disponibles"], 0)
@@ -246,7 +257,11 @@ class AforoTests(APITestCase):
         reserva.refresh_from_db()
         self.assertEqual(reserva.estado, "aprobada")
         self.assertEqual(
-            ReservaObservacion.obtener_aforo(self.fecha)["ocupados"],
+            ReservaObservacion.obtener_aforo(
+                self.fecha,
+                time(19, 0),
+                time(20, 0),
+            )["ocupados"],
             5,
         )
 
@@ -267,7 +282,11 @@ class AforoTests(APITestCase):
         reserva.refresh_from_db()
         self.assertEqual(reserva.estado, "rechazada")
         self.assertEqual(
-            ReservaObservacion.obtener_aforo(self.fecha)["disponibles"],
+            ReservaObservacion.obtener_aforo(
+                self.fecha,
+                time(19, 0),
+                time(20, 0),
+            )["disponibles"],
             15,
         )
 
@@ -317,3 +336,154 @@ class AforoTests(APITestCase):
 
         reserva.refresh_from_db()
         self.assertEqual(reserva.estado, "1_admin")
+
+    def test_intervalo_vacio_tiene_quince_cupos(self):
+        respuesta = self.client.get(
+            "/api/disponibilidad/",
+            {
+                "fecha": self.fecha.isoformat(),
+                "hora_inicio": "19:00",
+                "hora_fin": "20:00",
+            },
+        )
+
+        self.assertEqual(respuesta.status_code, 200)
+        self.assertEqual(
+            respuesta.data["aforo_maximo"], 15
+        )
+        self.assertEqual(
+            respuesta.data["asistentes_comprometidos"], 0
+        )
+        self.assertEqual(
+            respuesta.data["cupos_disponibles"], 15
+        )
+
+
+    def test_horarios_consecutivos_misma_fecha(self):
+        self.crear_existente(15)
+
+        respuesta = self.client.post(
+            "/api/reservas/",
+            {
+                **self.datos,
+                "hora_inicio": "20:00",
+                "hora_fin": "21:00",
+                "cantidad_asistentes": 15,
+            },
+            format="json",
+        )
+
+        self.assertEqual(respuesta.status_code, 201)
+
+        self.assertEqual(
+            ReservaObservacion.objects.count(), 2
+        )
+
+        aforo = ReservaObservacion.obtener_aforo(
+            self.fecha,
+            time(20, 0),
+            time(21, 0),
+        )
+
+        self.assertEqual(aforo["ocupados"], 15)
+        self.assertEqual(aforo["disponibles"], 0)
+
+
+    def test_aforo_solapamiento_parcial(self):
+        self.crear_existente(
+            3,
+            inicio=time(18, 30),
+            fin=time(20, 0),
+        )
+
+        self.crear_existente(
+            1,
+            inicio=time(19, 0),
+            fin=time(20, 30),
+        )
+
+        escenarios = (
+            (time(18, 30), time(19, 0), 12),
+            (time(19, 0), time(20, 0), 11),
+            (time(20, 0), time(20, 30), 14),
+        )
+
+        for inicio, fin, esperado in escenarios:
+            with self.subTest(inicio=inicio, fin=fin):
+                aforo = ReservaObservacion.obtener_aforo(
+                    self.fecha,
+                    inicio,
+                    fin,
+                )
+
+                self.assertEqual(
+                    aforo["disponibles"],
+                    esperado,
+                )
+
+        rechazada = self.client.post(
+            "/api/reservas/",
+            {
+                **self.datos,
+                "cantidad_asistentes": 12,
+            },
+            format="json",
+        )
+
+        self.assertEqual(rechazada.status_code, 400)
+
+        aceptada = self.client.post(
+            "/api/reservas/",
+            {
+                **self.datos,
+                "cantidad_asistentes": 11,
+            },
+            format="json",
+        )
+
+        self.assertEqual(aceptada.status_code, 201)
+
+
+    def test_no_suma_reservas_que_no_coinciden(self):
+        self.crear_existente(
+            8,
+            inicio=time(18, 0),
+            fin=time(19, 0),
+        )
+
+        self.crear_existente(
+            7,
+            inicio=time(19, 0),
+            fin=time(20, 0),
+        )
+
+        aforo = ReservaObservacion.obtener_aforo(
+            self.fecha,
+            time(18, 0),
+            time(20, 0),
+        )
+
+        self.assertEqual(aforo["ocupados"], 8)
+        self.assertEqual(aforo["disponibles"], 7)
+
+        respuesta = self.client.post(
+            "/api/reservas/",
+            {
+                **self.datos,
+                "hora_inicio": "18:00",
+                "hora_fin": "20:00",
+                "cantidad_asistentes": 7,
+            },
+            format="json",
+        )
+
+        self.assertEqual(respuesta.status_code, 201)
+
+        aforo_final = ReservaObservacion.obtener_aforo(
+            self.fecha,
+            time(18, 0),
+            time(20, 0),
+        )
+
+        self.assertEqual(aforo_final["ocupados"], 15)
+        self.assertEqual(aforo_final["disponibles"], 0)

@@ -1,4 +1,3 @@
-import re
 from datetime import date
 
 from django.utils import timezone
@@ -14,7 +13,10 @@ import uuid
 from django.core import signing
 from django.db import transaction, IntegrityError
 
-from .serializers import ReservaCreacionSerializer
+from .serializers import (
+    ReservaCreacionSerializer,
+    ConsultaDisponibilidadSerializer,
+)
 
 def verificar_usuario(usuario):
     if (
@@ -25,40 +27,35 @@ def verificar_usuario(usuario):
             "Debes iniciar sesión para realizar esta consulta."
         )
 
-
-def consultar_cupos(usuario, fecha):
+def consultar_cupos(usuario, fecha, hora_inicio, hora_fin):
     verificar_usuario(usuario)
 
-    if (
-        not isinstance(fecha, str)
-        or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", fecha)
-    ):
-        raise ValidationError(
-            "La fecha debe tener el formato AAAA-MM-DD."
-        )
+    serializer = ConsultaDisponibilidadSerializer(
+        data={
+            "fecha": fecha,
+            "hora_inicio": hora_inicio,
+            "hora_fin": hora_fin,
+        }
+    )
 
-    try:
-        fecha_consulta = date.fromisoformat(fecha)
-    except ValueError:
-        raise ValidationError("La fecha no es válida.") from None
-
-    if fecha_consulta < timezone.localdate():
-        raise ValidationError(
-            "No puedes consultar cupos para fechas pasadas."
-        )
+    serializer.is_valid(raise_exception=True)
+    datos = serializer.validated_data
 
     aforo = ReservaObservacion.obtener_aforo(
-        fecha_consulta
+        datos["fecha"],
+        datos["hora_inicio"],
+        datos["hora_fin"],
     )
 
     return {
-        "fecha": fecha_consulta.isoformat(),
+        "fecha": datos["fecha"].isoformat(),
+        "hora_inicio": datos["hora_inicio"].strftime("%H:%M"),
+        "hora_fin": datos["hora_fin"].strftime("%H:%M"),
         "aforo_maximo": aforo["maximo"],
         "cupos_disponibles": aforo["disponibles"],
-        "unidad_aforo": "dia",
+        "unidad_aforo": "intervalo",
         "requiere_aprobacion": True,
     }
-
 
 def consultar_mis_reservas(usuario):
     verificar_usuario(usuario)
@@ -109,14 +106,21 @@ def ejecutar_consulta(usuario, nombre, argumentos):
         raise ValidationError("Argumentos inválidos.")
 
     if nombre == "consultar_cupos":
-        if set(argumentos) != {"fecha"}:
+        if set(argumentos) != {
+            "fecha",
+            "hora_inicio",
+            "hora_fin",
+        }:
             raise ValidationError(
-                "Solo se permite proporcionar la fecha."
+                "Debes proporcionar la fecha, "
+                "la hora de inicio y la hora de finalización."
             )
 
         return consultar_cupos(
             usuario,
             argumentos["fecha"],
+            argumentos["hora_inicio"],
+            argumentos["hora_fin"],
         )
 
     if nombre == "consultar_mis_reservas":
@@ -138,14 +142,18 @@ def formatear_consulta(nombre, resultado):
             resultado["fecha"]
         ).strftime("%d/%m/%Y")
 
+        inicio = resultado["hora_inicio"]
+        fin = resultado["hora_fin"]
         disponibles = resultado["cupos_disponibles"]
         maximo = resultado["aforo_maximo"]
 
         return (
             f"**Disponibilidad para el {fecha}**\n\n"
-            f"- Capacidad diaria máxima: {maximo} personas.\n"
+            f"- Horario: {inicio} a {fin}.\n"
+            f"- Capacidad máxima simultánea: {maximo} visitantes.\n"
             f"- Plazas disponibles: {disponibles}.\n\n"
-            "La disponibilidad está sujeta a cambios. "
+            "Los cupos corresponden a todo el intervalo "
+            "seleccionado y están sujetos a cambios. "
             "Las solicitudes requieren aprobación administrativa."
         )
 

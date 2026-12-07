@@ -68,12 +68,20 @@ class ReprogramacionTests(TestCase):
         self.assertEqual(ReservaObservacion.objects.count(), 2)
 
         self.assertEqual(
-            ReservaObservacion.obtener_aforo(self.fecha)["disponibles"],
+            ReservaObservacion.obtener_aforo(
+                self.fecha,
+                time(19, 0),
+                time(20, 0),
+            )["disponibles"],
             15,
         )
 
         self.assertEqual(
-            ReservaObservacion.obtener_aforo(self.nueva_fecha)["ocupados"],
+            ReservaObservacion.obtener_aforo(
+                self.nueva_fecha,
+                time(20, 0),
+                time(21, 0),
+            )["ocupados"],
             5,
         )
 
@@ -99,8 +107,8 @@ class ReprogramacionTests(TestCase):
             usuario=self.otro_usuario,
             objetivo="luna",
             fecha=self.fecha,
-            hora_inicio=time(18, 0),
-            hora_fin=time(19, 0),
+            hora_inicio=time(19, 0),
+            hora_fin=time(21, 0),
             cantidad_asistentes=10,
             estado="1_admin",
         )
@@ -109,12 +117,19 @@ class ReprogramacionTests(TestCase):
             self.url,
             {
                 "fecha": self.fecha.isoformat(),
-                "hora_inicio": "21:00",
-                "hora_fin": "22:00",
+                "hora_inicio": "19:30",
+                "hora_fin": "20:30",
             },
         )
 
         self.assertEqual(respuesta.status_code, 302)
+
+        self.reserva.refresh_from_db()
+
+        self.assertEqual(
+            self.reserva.estado,
+            "reprogramada",
+        )
 
         self.assertTrue(
             ReservaObservacion.objects.filter(
@@ -122,9 +137,24 @@ class ReprogramacionTests(TestCase):
             ).exists()
         )
 
+        aforo_anterior = ReservaObservacion.obtener_aforo(
+            self.fecha,
+            time(19, 0),
+            time(19, 30),
+        )
+
+        aforo_nuevo = ReservaObservacion.obtener_aforo(
+            self.fecha,
+            time(19, 30),
+            time(20, 30),
+        )
+
         self.assertEqual(
-            ReservaObservacion.obtener_aforo(self.fecha)["ocupados"],
-            15,
+            aforo_anterior["ocupados"], 10
+        )
+
+        self.assertEqual(
+            aforo_nuevo["ocupados"], 15
         )
 
     def test_aforo_lleno_revierte_reprogramacion(self):
@@ -132,8 +162,8 @@ class ReprogramacionTests(TestCase):
             usuario=self.otro_usuario,
             objetivo="marte",
             fecha=self.nueva_fecha,
-            hora_inicio=time(18, 0),
-            hora_fin=time(19, 0),
+            hora_inicio=time(20, 0),
+            hora_fin=time(21, 0),
             cantidad_asistentes=15,
             estado="aprobada",
         )
@@ -145,10 +175,22 @@ class ReprogramacionTests(TestCase):
         self.reserva.refresh_from_db()
         self.assertEqual(self.reserva.estado, "1_admin")
         self.assertEqual(ReservaObservacion.objects.count(), 2)
+        self.assertEqual(
+            ReservaObservacion.obtener_aforo(
+                self.fecha,
+                time(19, 0),
+                time(20, 0),
+            )["ocupados"],
+            5,
+        )
 
         self.assertEqual(
-            ReservaObservacion.obtener_aforo(self.fecha)["ocupados"],
-            5,
+            ReservaObservacion.obtener_aforo(
+                self.nueva_fecha,
+                time(20, 0),
+                time(21, 0),
+            )["ocupados"],
+            15,
         )
 
     def test_no_permite_mismo_horario(self):

@@ -123,7 +123,9 @@ class AsistenteIntegracionTests(APITestCase):
             self.llamada(
                 "consultar_cupos",
                 json.dumps({
-                    "fecha": self.fecha.isoformat()
+                    "fecha": self.fecha.isoformat(),
+                    "hora_inicio": "19:00",
+                    "hora_fin": "21:00",
                 }),
             )
         ])
@@ -132,7 +134,7 @@ class AsistenteIntegracionTests(APITestCase):
 
         self.assertEqual(respuesta.status_code, 200)
         self.assertIn(
-            "Plazas disponibles: 8",
+            "Plazas disponibles: 11",
             respuesta.data["respuesta"],
         )
 
@@ -423,9 +425,9 @@ class AsistenteIntegracionTests(APITestCase):
             usuario=self.otro_usuario,
             objetivo="luna",
             fecha=self.fecha,
-            hora_inicio=time(17, 0),
-            hora_fin=time(18, 0),
-            cantidad_asistentes=8,
+            hora_inicio=time(18, 0),
+            hora_fin=time(19, 0),
+            cantidad_asistentes=14,
             estado="aprobada",
         )
 

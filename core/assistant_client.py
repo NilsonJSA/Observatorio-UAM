@@ -13,7 +13,8 @@ HERRAMIENTAS_CONSULTA = [
             "name": "consultar_cupos",
             "description": (
                 "Consulta las plazas disponibles del Observatorio "
-                "para una fecha concreta. No confirma una reserva."
+                "para una fecha y un intervalo horario concreto. "
+                "No confirma una reserva."
             ),
             "parameters": {
                 "type": "object",
@@ -22,8 +23,20 @@ HERRAMIENTAS_CONSULTA = [
                         "type": "string",
                         "description": "Fecha en formato AAAA-MM-DD.",
                     },
+                    "hora_inicio": {
+                        "type": "string",
+                        "description": "Hora inicial en formato HH:MM de 24 horas.",
+                    },
+                    "hora_fin": {
+                        "type": "string",
+                        "description": "Hora final en formato HH:MM de 24 horas.",
+                    },
                 },
-                "required": ["fecha"],
+                "required": [
+                    "fecha",
+                    "hora_inicio",
+                    "hora_fin",
+                ],
                 "additionalProperties": False,
             },
         },
@@ -210,7 +223,11 @@ def responder_mensaje(
             "Si falta información, solicítala sin inventarla. "
             "Cuenta al solicitante dentro del total de asistentes. "
             "Si el usuario solo pregunta por disponibilidad, "
-            "utiliza consultar_cupos. "
+            "utiliza consultar_cupos cuando conozcas la fecha, "
+            "la hora de inicio y la hora de finalización. "
+            "Si falta alguno de esos datos, solicítalo. "
+            "El aforo es simultáneo por intervalo horario, "
+            "no acumulado por día. "
             "Nunca afirmes que una solicitud fue registrada "
             "simplemente por haberla preparado. "
             "Si el usuario indica comentarios opcionales, "
@@ -240,8 +257,10 @@ def responder_mensaje(
         "Si especifica de 6 a 7 de la noche, interpreta 18:00 a 19:00. "
         "Conserva las aclaraciones temporales del historial. "
         "No asumas la fecha actual cuando el usuario no indique una fecha. "
-        "Si pregunta por disponibilidad sin indicar el día, "
-        "solicita la fecha antes de utilizar consultar_cupos. "
+        "Si pregunta por disponibilidad sin indicar la fecha "
+        "o el intervalo horario completo, solicita los datos "
+        "faltantes antes de utilizar consultar_cupos. "
+        "No inventes horarios ni asumas un intervalo por defecto. "
         "Antes de preparar una solicitud, resuelve las ambigüedades "
         "de fecha y horario. "
         "No inventes datos faltantes. "

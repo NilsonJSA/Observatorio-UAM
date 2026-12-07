@@ -3,7 +3,7 @@ from django.contrib.auth.models import User
 from django.core.validators import MinValueValidator
 
 from django.core.exceptions import ValidationError
-from django.db.models import Sum
+from django.db.models import F
 
 class PerfilUsuario(models.Model):
 
@@ -60,7 +60,7 @@ class ReservaObservacion(models.Model):
         ("reprogramada", "Reprogramada por el usuario"),
     ]
 
-    AFORO_MAXIMO_DIARIO = 15  # Aforo máximo diario del Observatorio
+    AFORO_MAXIMO_SIMULTANEO = 15  # Aforo máximo diario del Observatorio
 
     ESTADOS_CON_CUPO = (
         "1_admin",
@@ -110,7 +110,14 @@ class ReservaObservacion(models.Model):
     )
 
     # Campo para que el Admin le escriba al usuario por qué debe reprogramar
-    mensaje_admin = models.TextField(blank=True, null=True, help_text="Ej: 'El aforo máximo de 15 personas ya se alcanzó este día. Por favor elige mañana.'")
+    mensaje_admin = models.TextField(
+        blank=True,
+        null=True,
+        help_text=(
+            "Ej.: 'No hay cupos suficientes en el horario "
+            "solicitado. Por favor, selecciona otro horario.'"
+        ),
+    )
 
     # Auditoría de tiempo
     fecha_solicitud = models.DateTimeField(auto_now_add=True)
@@ -121,38 +128,90 @@ class ReservaObservacion(models.Model):
         verbose_name_plural = 'Reservas de Observaciones'
         ordering = ['-fecha_solicitud'] # Muestra las más nuevas primero
 
+    @staticmethod
+    def ocupacion_maxima(reservas, hora_inicio, hora_fin):
+        """
+        Calcula la máxima ocupación simultánea dentro
+        del intervalo solicitado.
+        """
+        eventos = {}
+
+        for inicio, fin, cantidad in reservas:
+            inicio = max(inicio, hora_inicio)
+            fin = min(fin, hora_fin)
+
+            if inicio >= fin:
+                continue
+
+            eventos[inicio] = eventos.get(inicio, 0) + cantidad
+            eventos[fin] = eventos.get(fin, 0) - cantidad
+
+        ocupacion = 0
+        maximo = 0
+
+        for instante in sorted(eventos):
+            ocupacion += eventos[instante]
+            maximo = max(maximo, ocupacion)
+
+        return maximo
+
     @classmethod
-    def obtener_aforo(cls, fecha, excluir_id=None):
+    def obtener_aforo(
+        cls, fecha, hora_inicio, hora_fin, *, excluir_id=None
+    ):
+        if hora_fin <= hora_inicio:
+            raise ValueError(
+                "La hora final debe ser posterior a la inicial."
+            )
+
         reservas = cls.objects.filter(
             fecha=fecha,
             estado__in=cls.ESTADOS_CON_CUPO,
+            hora_inicio__lt=hora_fin,
+            hora_fin__gt=hora_inicio,
+        ).filter(
+            hora_fin__gt=F("hora_inicio"),
         )
 
         if excluir_id is not None:
             reservas = reservas.exclude(pk=excluir_id)
 
-        ocupados = (
-            reservas.aggregate(total=Sum("cantidad_asistentes"))["total"]
-            or 0
+        ocupados = cls.ocupacion_maxima(
+            reservas.order_by().values_list(
+                "hora_inicio",
+                "hora_fin",
+                "cantidad_asistentes",
+            ),
+            hora_inicio,
+            hora_fin,
         )
 
         return {
-            "maximo": cls.AFORO_MAXIMO_DIARIO,
+            "maximo": cls.AFORO_MAXIMO_SIMULTANEO,
             "ocupados": ocupados,
             "disponibles": max(
                 0,
-                cls.AFORO_MAXIMO_DIARIO - ocupados,
+                cls.AFORO_MAXIMO_SIMULTANEO - ocupados,
             ),
         }
 
     @classmethod
-    def error_aforo(cls, fecha, cantidad, excluir_id=None):
-        aforo = cls.obtener_aforo(fecha, excluir_id)
+    def error_aforo(
+        cls, fecha, cantidad, hora_inicio, hora_fin,
+        *, excluir_id=None
+    ):
+        aforo = cls.obtener_aforo(
+            fecha,
+            hora_inicio,
+            hora_fin,
+            excluir_id=excluir_id,
+        )
 
         if cantidad > aforo["disponibles"]:
             return (
                 "Cupo insuficiente: quedan "
-                f"{aforo['disponibles']} plazas para esa fecha."
+                f"{aforo['disponibles']} plazas "
+                "para el horario seleccionado."
             )
 
         return None
@@ -163,13 +222,25 @@ class ReservaObservacion(models.Model):
         if (
             self.estado not in self.ESTADOS_CON_CUPO
             or not self.fecha
+            or self.hora_inicio is None
+            or self.hora_fin is None
             or self.cantidad_asistentes is None
         ):
             return
 
+        if self.hora_fin <= self.hora_inicio:
+            raise ValidationError({
+                "hora_fin": (
+                    "La hora final debe ser posterior "
+                    "a la hora de inicio."
+                )
+            })
+
         error = self.error_aforo(
             self.fecha,
             self.cantidad_asistentes,
+            self.hora_inicio,
+            self.hora_fin,
             excluir_id=self.pk,
         )
 

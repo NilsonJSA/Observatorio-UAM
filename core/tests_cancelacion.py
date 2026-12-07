@@ -58,7 +58,9 @@ class CancelacionReservaTests(TestCase):
         )
 
         aforo = ReservaObservacion.obtener_aforo(
-            self.reserva.fecha
+            self.reserva.fecha,
+            self.reserva.hora_inicio,
+            self.reserva.hora_fin,
         )
         self.assertEqual(aforo["disponibles"], 15)
 
